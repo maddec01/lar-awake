@@ -9,8 +9,8 @@ background work while it's off, and as few dependencies as the features allow.
   states you can tell apart at a glance. Part of the Lar family (see `lar-brand/brand/SPEC.md`).
 - The design is chosen through a prototype (see `prototypes/menu-bar-icon/` once it lands). Until then, the
   code uses SF Symbol placeholders, all drawn from one place so swapping them in is a one-file change.
-- Left-click toggles awake on or off using the default duration. Right-click (or Option-click) opens the menu.
-  Pick one, document it, and keep it consistent.
+- Left-click toggles awake on or off using the default duration. Right-click (or Option-click / Control-click)
+  opens the menu.
 
 ## Menu
 
@@ -35,8 +35,10 @@ background work while it's off, and as few dependencies as the features allow.
 - **Manual sleep turns it off:** when the user sleeps the Mac (Apple menu > Sleep, power-button sleep, or
   closing the lid with lid mode off), turn awake off and stay off after wake. Use `NSWorkspace`
   `willSleepNotification`; while awake holds the idle-sleep assertion, any sleep that happens is one the user
-  asked for. Check how manual sleep behaves while `disablesleep` is set, and make Apple menu > Sleep still
-  work (clear the flag and let it sleep).
+  asked for. Note: while lid-closed mode is actively engaged (`pmset disablesleep 1`), macOS itself disables
+  Apple menu > Sleep at the `loginwindow` level until `disablesleep` is cleared, so turning Lar Awake off
+  (one left-click) immediately clears the flag and restores Apple menu > Sleep. If macOS still initiates sleep,
+  the `willSleepNotification` handler clears `disablesleep 0` synchronously and turns Lar Awake off.
 - **Timer:** a single one-shot timer to the end time, not a polling loop. It survives display sleep and
   doesn't drift.
 - **Open at login:** `SMAppService.mainApp`.
