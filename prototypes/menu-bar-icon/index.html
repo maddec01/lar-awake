@@ -1,0 +1,321 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Menu bar icon prototype</title>
+<!--
+  THROWAWAY PROTOTYPE. Not app code; Build implements the picked variant properly.
+  Plan: "What should the Lar Awake menu bar icon look like, on and off?" 3 variants (A Mark, B Lid, C Switch),
+  standalone page (no host page exists yet), ?variant=mark|lid|switch (or a|b|c), ←/→ to cycle.
+  The geometry lives in the "glyphs" script below; `node prototypes/menu-bar-icon/export.mjs` writes svg/<variant>-{on,off}.svg from it.
+-->
+<style>
+  :root {
+    --bg: #f4f4f5; --card: #ffffff; --ink: #0b0b0c; --muted: #6b6b73; --line: #e4e4e7;
+    --tile-light: #ececee; --tile-dark: #232326; --grid-light: rgba(0,0,0,.09); --grid-dark: rgba(255,255,255,.1);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) { --bg: #0b0b0c; --card: #151517; --ink: #f4f4f5; --muted: #9a9aa3; --line: #26262a; }
+  }
+  :root[data-theme="dark"] { --bg: #0b0b0c; --card: #151517; --ink: #f4f4f5; --muted: #9a9aa3; --line: #26262a; }
+
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 14px/1.45 -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, sans-serif; -webkit-font-smoothing: antialiased; }
+  main { max-width: 860px; margin: 0 auto; padding: 28px 16px 120px; }
+  .eyebrow { font-size: 12px; color: var(--muted); letter-spacing: .02em; }
+  h1 { font-size: 26px; line-height: 1.2; margin: 6px 0 4px; letter-spacing: -.01em; }
+  h1 .key { color: var(--muted); font-weight: 500; }
+  .pitch { font-size: 15px; margin: 0 0 6px; max-width: 62ch; }
+  .states { color: var(--muted); margin: 0; max-width: 70ch; }
+  .assume { margin-top: 14px; padding: 10px 12px; border: 1px dashed var(--line); border-radius: 8px; color: var(--muted); font-size: 12.5px; }
+  section { margin-top: 22px; padding: 18px; background: var(--card); border: 1px solid var(--line); border-radius: 12px; }
+  h2 { font-size: 15px; margin: 0 0 2px; }
+  .note { color: var(--muted); font-size: 12.5px; margin: 0 0 14px; }
+  figure { margin: 0; }
+  figcaption { font-size: 11.5px; color: var(--muted); margin-top: 5px; }
+  .stack { display: grid; gap: 14px; }
+  .row { display: flex; flex-wrap: wrap; gap: 14px; align-items: flex-start; }
+
+  /* ---------- simulated macOS menu bar */
+  .wall { border-radius: 8px; overflow: hidden; padding-bottom: 14px; }
+  .wall.light { background: linear-gradient(120deg, #c9d6ec 0%, #e8dccf 55%, #d6e3d8 100%); }
+  .wall.dark  { background: linear-gradient(120deg, #1b2436 0%, #2e2130 55%, #17261f 100%); }
+  .bar { height: 24px; display: flex; align-items: center; justify-content: space-between; padding: 0 8px 0 12px; font-size: 13px; white-space: nowrap; overflow: hidden;
+         backdrop-filter: blur(20px) saturate(1.6); -webkit-backdrop-filter: blur(20px) saturate(1.6); }
+  .light .bar { background: rgba(246,246,248,.62); color: rgba(0,0,0,.86); }
+  .dark .bar  { background: rgba(20,20,22,.42); color: rgba(255,255,255,.94); }
+  .bar.crop { justify-content: flex-end; padding-left: 4px; }
+  .menus { display: flex; gap: 17px; }
+  .menus b { font-weight: 700; }
+  .extras { display: flex; align-items: center; gap: 2px; }
+  .item { height: 22px; padding: 0 6px; display: flex; align-items: center; border-radius: 5px; }
+  .item svg { display: block; }
+  .item.clock { padding: 0 6px 0 8px; font-variant-numeric: tabular-nums; }
+  .item.me { cursor: default; }
+  .item.me[data-live] { cursor: pointer; }
+  .item.me.open { background: rgba(0,0,0,.11); }
+  .dark .item.me.open { background: rgba(255,255,255,.2); }
+  .zoom2 { zoom: 2; }
+
+  /* ---------- tiles */
+  .tile { border-radius: 10px; padding: 14px; display: grid; place-items: center; position: relative; }
+  .tile.light { background: var(--tile-light); color: #000; }
+  .tile.dark { background: var(--tile-dark); color: #fff; }
+  .gridded { position: relative; line-height: 0; }
+  .gridded::after { content: ""; position: absolute; inset: 0; pointer-events: none;
+    background-image: linear-gradient(to right, var(--g) 1px, transparent 1px), linear-gradient(to bottom, var(--g) 1px, transparent 1px);
+    background-size: var(--cell) var(--cell); outline: 1px solid var(--g); }
+  .light .gridded { --g: var(--grid-light); }
+  .dark .gridded { --g: var(--grid-dark); }
+  canvas.px { image-rendering: pixelated; display: block; width: 108px; height: 108px; }
+
+  /* ---------- transition controls */
+  .controls { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; margin: 14px 0 4px; font-size: 13px; }
+  .controls button { font: inherit; padding: 6px 12px; border-radius: 7px; border: 1px solid var(--line); background: var(--bg); color: var(--ink); cursor: pointer; }
+  .controls input[type=range] { width: 200px; }
+  .controls output { font-variant-numeric: tabular-nums; color: var(--muted); min-width: 4ch; }
+  .film { display: grid; grid-template-columns: repeat(6, auto); gap: 6px; justify-content: start; margin-top: 14px; }
+  .film .tile { padding: 8px; }
+  .film figcaption { text-align: center; }
+
+  .checks { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 12px; }
+  .checks .tile { padding: 12px; gap: 6px; grid-auto-flow: column; justify-content: center; }
+  .checks .wide { grid-column: span 2; }
+  @media (max-width: 520px) { .checks .wide { grid-column: auto; overflow: hidden; } }
+  .squint svg { filter: blur(1.2px); }
+  .faint svg { opacity: .35; }
+
+  /* ---------- prototype switcher: deliberately not macOS-looking */
+  .switcher { position: fixed; left: 50%; bottom: 18px; transform: translateX(-50%); z-index: 10; display: flex; align-items: center; gap: 4px;
+    padding: 5px; border-radius: 999px; background: #1a1033; color: #f2ecff; border: 1.5px dashed #b394ff; box-shadow: 0 6px 24px rgba(40,10,90,.35);
+    font: 600 12.5px/1 ui-monospace, "SF Mono", Menlo, monospace; }
+  .switcher button { width: 30px; height: 30px; border-radius: 999px; border: 0; background: #2d1d57; color: inherit; font: inherit; font-size: 15px; cursor: pointer; }
+  .switcher button:hover { background: #452c86; }
+  .switcher .cur { padding: 0 10px; white-space: nowrap; }
+  .switcher .cur small { opacity: .6; font-weight: 400; margin-left: 6px; }
+  @media (max-width: 520px) { .film { grid-template-columns: repeat(3, auto); } }
+</style>
+</head>
+<body>
+<main id="app"></main>
+<nav class="switcher" aria-label="Prototype variant switcher">
+  <button id="prev" aria-label="Previous variant">‹</button>
+  <span class="cur" id="cur"></span>
+  <button id="next" aria-label="Next variant">›</button>
+</nav>
+
+<script id="glyphs">
+// Every glyph lives in an 18 × 18 pt box. draw(t, ink): t = 0 is off, 1 is on, in between is the transition.
+// Brand (lar-brand tools/build.mjs): flat ends, outer L corner = CORNER × bar, block corners = BLOCK_R × side.
+// Straight edges sit on whole points (crisp at 1× and 2×); the Lid's pupil sits on the half-point grid (crisp at 2×).
+const CORNER = 3 / 27.52, BLOCK_R = .14;
+const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
+const lerp = (a, b, t) => a + (b - a) * t;
+const ease = (t) => t < .5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2;
+const n = (x) => +(+x).toFixed(3);
+const rr = (x, y, w, h, r) => { r = n(Math.max(0, Math.min(r, w / 2, h / 2)));
+  if (!r) return `M${n(x)} ${n(y)}H${n(x + w)}V${n(y + h)}H${n(x)}z`;
+  return `M${n(x + r)} ${n(y)}H${n(x + w - r)}a${r} ${r} 0 0 1 ${r} ${r}V${n(y + h - r)}a${r} ${r} 0 0 1 ${-r} ${r}H${n(x + r)}a${r} ${r} 0 0 1 ${-r} ${-r}V${n(y + r)}a${r} ${r} 0 0 1 ${r} ${-r}z`; };
+
+const GLYPHS = {
+  mark: {
+    key: 'A', name: 'Mark',
+    pitch: 'The Lar mark is the icon: its block lights up (fills) while the Mac is kept awake.',
+    states: 'Off: solid L, outlined block. On: the whole mark, solid. The block fills from its edges inwards.',
+    draw(t, ink) {
+      // the build.mjs glyph geometry (bar 19 %, block 62 % of the box) on a 16 pt box at (1, 1): bar 3, block 10, 3 pt gaps
+      const c = n(CORNER * 3);
+      const L = `M1 1H4V14H17V17H${n(1 + c)}a${c} ${c} 0 0 1 ${-c} ${-c}z`;
+      let block = rr(7, 1, 10, 10, BLOCK_R * 10);
+      const h = 6 * (1 - t);   // a 2 pt outline when off; the hole closes as it turns on
+      if (h > .01) block += rr(12 - h / 2, 6 - h / 2, h, h, 0);
+      return `<path d="${L}" fill="${ink}"/><path d="${block}" fill="${ink}" fill-rule="evenodd"/>`;
+    },
+  },
+  lid: {
+    key: 'B', name: 'Lid',
+    pitch: 'An eye drawn in the mark\'s language: shut with flat-ended lashes when off, wide open around a block pupil when on.',
+    states: 'Off: a closed lid with three lashes. On: an open almond with the brand block as its pupil. The lid lifts and the pupil grows.',
+    draw(t, ink) {
+      const y = 9, x0 = 1.5, x1 = 16.5, sw = 1.5;
+      const top = lerp(11.5, 4, t), bot = lerp(11.5, 14, t);          // lid peaks; equal = shut
+      const cT = 2 * top - y, cB = 2 * bot - y;                          // quadratic control points
+      const s = `fill="none" stroke="${ink}" stroke-width="${sw}"`;
+      let out = `<path d="M${x0} ${y}Q9 ${n(cT)} ${x1} ${y}Q9 ${n(cB)} ${x0} ${y}z" ${s} stroke-linejoin="bevel"/>`;
+      const p = clamp(bot - top - sw - 3.5, 0, 5);                        // pupil: the brand block, 5 pt
+      if (p > .05) out += `<path d="${rr(9 - p / 2, (top + bot) / 2 - p / 2, p, p, BLOCK_R * p)}" fill="${ink}"/>`;
+      const len = 3.25 * clamp(1 - 2 * t);                                // lashes, flat ends
+      if (len > .05) for (const u of [.25, .5, .75]) {
+        const px = x0 + 15 * u, py = (1 - u) ** 2 * y + 2 * u * (1 - u) * cB + u * u * y;
+        const dy = 2 * (cB - y) * (1 - 2 * u); let nx = -dy * 1.8, ny = 15; const m = Math.hypot(nx, ny); nx /= m; ny /= m;
+        out += `<path d="M${n(px)} ${n(py)}l${n(nx * len)} ${n(ny * len)}" ${s} stroke-linecap="butt"/>`;
+      }
+      const dy = n(-2.5 * (1 - t));
+      return dy ? `<g transform="translate(0 ${dy})">${out}</g>` : out;   // shut, the lid sits lower: lift it to stay centred
+    },
+  },
+  switch: {
+    key: 'C', name: 'Switch',
+    pitch: 'A toggle made of brand blocks: an outlined track with the knob left when off, a solid track with the knob punched out on the right when on.',
+    states: 'Off: 1 pt track outline (like the battery next to it), solid knob left. On: solid track, knob cut out right. The knob slides, then the track closes in around it.',
+    draw(t, ink) {
+      const s1 = ease(clamp(t / .55)), s2 = ease(clamp((t - .45) / .55));
+      let d = rr(1, 4, 16, 10, BLOCK_R * 10);
+      // the hollow (1 pt in from the track) closes onto the knob's on-position centre
+      const hw = lerp(14, 0, s2), hh = lerp(8, 0, s2);
+      if (hw > .01) d += rr(lerp(2, 12, s2), lerp(5, 9, s2), hw, hh, .4 * (1 - s2));
+      d += rr(lerp(3, 9, s1), 6, 6, 6, BLOCK_R * 6);   // even-odd: solid inside the hollow, a hole inside the solid
+      return `<path d="${d}" fill="${ink}" fill-rule="evenodd"/>`;
+    },
+  },
+};
+</script>
+
+<script>
+const KEYS = Object.keys(GLYPHS);
+const app = document.getElementById('app');
+let current = (() => {
+  const v = (new URLSearchParams(location.search).get('variant') || '').toLowerCase();
+  return KEYS.find(k => k === v || GLYPHS[k].key.toLowerCase() === v) || KEYS[0];
+})();
+
+const icon = (key, t, size = 18) => `<svg width="${size}" height="${size}" viewBox="0 0 18 18" aria-hidden="true">${GLYPHS[key].draw(t, 'currentColor')}</svg>`;
+
+// generic stand-ins for the system's own menu extras
+const wedge = (cx, cy, r0, r1) => { const a0 = -Math.PI * .75, a1 = -Math.PI * .25, p = (r, a) => `${n(cx + r * Math.cos(a))} ${n(cy + r * Math.sin(a))}`;
+  return r0 ? `M${p(r1, a0)}A${r1} ${r1} 0 0 1 ${p(r1, a1)}L${p(r0, a1)}A${r0} ${r0} 0 0 0 ${p(r0, a0)}z` : `M${cx} ${cy}L${p(r1, a0)}A${r1} ${r1} 0 0 1 ${p(r1, a1)}z`; };
+const SYS = {
+  battery: `<svg width="27" height="13" viewBox="0 0 27 13"><rect x=".5" y="1" width="23" height="11" rx="3.3" fill="none" stroke="currentColor" stroke-opacity=".42"/><rect x="2" y="2.5" width="15" height="8" rx="1.9" fill="currentColor"/><rect x="24.6" y="4.6" width="1.8" height="3.8" rx=".9" fill="currentColor" fill-opacity=".42"/></svg>`,
+  wifi: `<svg width="17" height="13" viewBox="0 0 17 13"><path d="${wedge(8.5, 12.6, 0, 3.4)}${wedge(8.5, 12.6, 5.1, 7.6)}${wedge(8.5, 12.6, 9.3, 11.8)}" fill="currentColor" stroke="currentColor" stroke-width=".7" stroke-linejoin="round"/></svg>`,
+  cc: `<svg width="17" height="15" viewBox="0 0 17 15"><rect x=".75" y=".75" width="15.5" height="5.5" rx="2.75" fill="none" stroke="currentColor" stroke-width="1.3"/><circle cx="3.6" cy="3.5" r="1.55" fill="currentColor"/><rect x=".75" y="8.75" width="15.5" height="5.5" rx="2.75" fill="none" stroke="currentColor" stroke-width="1.3"/><circle cx="13.4" cy="11.5" r="1.55" fill="currentColor"/></svg>`,
+};
+
+const bar = (t, mode, { crop = false, live = false, open = false } = {}) => `
+  <div class="wall ${mode}"><div class="bar${crop ? ' crop' : ''}">
+    ${crop ? '' : '<div class="menus"><b>Finder</b><span>File</span><span>Edit</span><span>View</span><span>Go</span><span>Window</span><span>Help</span></div>'}
+    <div class="extras">
+      <span class="item me${open ? ' open' : ''}"${live ? ' data-live role="button" tabindex="0" title="Click to toggle"' : ''}>${icon(current, t)}</span>
+      <span class="item">${SYS.battery}</span><span class="item">${SYS.wifi}</span><span class="item">${SYS.cc}</span>
+      <span class="item clock">Thu 11 Dec&nbsp;&nbsp;16:42</span>
+    </div></div></div>`;
+
+const MODES = ['light', 'dark'], STATES = [['off', 0], ['on', 1]];
+const cap = (s) => s[0].toUpperCase() + s.slice(1);
+const gridTile = (t, mode, z, attr = '') => `<div class="tile ${mode}"><div class="gridded" style="--cell:${z}px"${attr}>${icon(current, t, 18 * z)}</div></div>`;
+
+function render() {
+  const g = GLYPHS[current];
+  document.title = `${g.key} · ${g.name} — menu bar icon prototype`;
+  app.innerHTML = `
+  <div class="eyebrow">Lar Awake · throwaway prototype · ${KEYS.length} variants</div>
+  <h1><span class="key">${g.key} ·</span> ${g.name}</h1>
+  <p class="pitch">${g.pitch}</p>
+  <p class="states">${g.states}</p>
+  <div class="assume">Question: <b>What should the Lar Awake menu bar icon look like, on and off?</b> There's no host page yet, so this is a
+    standalone page. Every glyph is a monochrome template image in an 18 × 18 pt box on a 24 pt bar: the state comes from shape
+    and fill only. Assumes 1 CSS px = 1 pt (browser zoom 100 %).</div>
+
+  <section>
+    <h2>Real size</h2>
+    <p class="note">Next to battery, Wi-Fi, Control Centre and the clock (generic stand-ins). On a Retina screen this is exactly what the menu bar shows.</p>
+    <div class="stack">${MODES.map(m => STATES.map(([s, t]) => `<figure>${bar(t, m)}<figcaption>${cap(m)} bar · ${s}</figcaption></figure>`).join('')).join('')}</div>
+  </section>
+
+  <section>
+    <h2>2×</h2>
+    <p class="note">The right-hand cluster, doubled.</p>
+    <div class="row">${MODES.map(m => STATES.map(([s, t]) => `<figure><div class="zoom2">${bar(t, m, { crop: true })}</div><figcaption>${cap(m)} · ${s}</figcaption></figure>`).join('')).join('')}</div>
+  </section>
+
+  <section>
+    <h2>4× on the point grid</h2>
+    <p class="note">Each cell is 1 pt. Below, the SVG rasterised at 18 px (1×, non-Retina) and 36 px (2×) and blown up, to show what the pixels really do.</p>
+    <div class="row">${MODES.map(m => STATES.map(([s, t]) => `<figure>${gridTile(t, m, 4)}<figcaption>${cap(m)} · ${s} · 4×</figcaption></figure>`).join('')).join('')}</div>
+    <div class="row" style="margin-top:14px">${[1, 2].map(k => STATES.map(([s, t]) => `<figure><div class="tile light"><canvas class="px" data-raster="${t}" data-k="${k}"></canvas></div><figcaption>${s} · rasterised @${k}×</figcaption></figure>`).join('')).join('')}</div>
+  </section>
+
+  <section>
+    <h2>Transition</h2>
+    <p class="note">Click the icon in either bar (left-click toggles, per the spec), press <b>T</b>, or scrub. Slow-mo stretches 240 ms to 2.4 s.</p>
+    <div class="stack">${MODES.map(m => bar(0, m, { live: true })).join('')}</div>
+    <div class="controls">
+      <button id="toggle">Toggle</button>
+      <label><input type="checkbox" id="slow"> Slow-mo</label>
+      <label>t <input type="range" id="scrub" min="0" max="1" step="0.01" value="0"></label><output id="tval">0.00</output>
+    </div>
+    <div class="row">${MODES.map(m => `<figure>${gridTile(0, m, 4, ' data-big')}<figcaption>${cap(m)} · live · 4×</figcaption></figure>`).join('')}</div>
+    ${MODES.map(m => `<div class="film">${[0, .2, .4, .6, .8, 1].map(t => `<figure><div class="tile ${m}">${icon(current, t, 54)}</div><figcaption>t ${t.toFixed(1)}</figcaption></figure>`).join('')}</div>`).join('')}
+  </section>
+
+  <section>
+    <h2>Template-image checks</h2>
+    <p class="note">The same ink everywhere; the state has to survive each of these.</p>
+    <div class="checks">
+      ${MODES.map(m => `<figure><div class="tile ${m}">${icon(current, 0)}${icon(current, 1)}</div><figcaption>${cap(m)} · off | on, 1×</figcaption></figure>`).join('')}
+      ${MODES.map(m => `<figure><div class="tile ${m} squint">${icon(current, 0, 36)}${icon(current, 1, 36)}</div><figcaption>${cap(m)} · squint test (blurred)</figcaption></figure>`).join('')}
+      ${MODES.map(m => `<figure><div class="tile ${m} faint">${icon(current, 0, 36)}${icon(current, 1, 36)}</div><figcaption>${cap(m)} · 35 % ink (low contrast)</figcaption></figure>`).join('')}
+      ${MODES.map(m => `<figure class="wide">${bar(1, m, { crop: true, open: true })}<figcaption>${cap(m)} · on, menu open</figcaption></figure>`).join('')}
+    </div>
+  </section>`;
+
+  document.getElementById('cur').innerHTML = `${g.key}<small>${g.name}</small>`;
+  rasters();
+  wireTransition();
+}
+
+async function rasters() {
+  for (const c of document.querySelectorAll('canvas[data-raster]')) {
+    const t = +c.dataset.raster, px = 18 * +c.dataset.k;
+    const img = new Image();
+    img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="${px}" height="${px}" viewBox="0 0 18 18">${GLYPHS[current].draw(t, '#000')}</svg>`);
+    await img.decode();
+    c.width = c.height = px;
+    c.getContext('2d').drawImage(img, 0, 0, px, px);
+  }
+}
+
+// ---------- live transition
+let live = { t: 0, target: 0, raf: 0 };
+function paint() {
+  for (const el of document.querySelectorAll('[data-live]')) el.innerHTML = icon(current, live.t);
+  for (const el of document.querySelectorAll('[data-big]')) el.innerHTML = icon(current, live.t, 72);
+  const s = document.getElementById('scrub'); if (s) { s.value = live.t; document.getElementById('tval').textContent = live.t.toFixed(2); }
+}
+function toggle() {
+  live.target = live.target ? 0 : 1;
+  cancelAnimationFrame(live.raf);
+  const from = live.t, to = live.target, dur = (document.getElementById('slow')?.checked ? 2400 : 240) * Math.abs(to - from), t0 = performance.now();
+  const step = (now) => { const k = dur ? clamp((now - t0) / dur) : 1; live.t = lerp(from, to, ease(k)); paint(); if (k < 1) live.raf = requestAnimationFrame(step); };
+  live.raf = requestAnimationFrame(step);
+}
+function wireTransition() {
+  cancelAnimationFrame(live.raf); live = { t: 0, target: 0, raf: 0 };
+  for (const el of document.querySelectorAll('[data-live]')) {
+    el.addEventListener('click', toggle);
+    el.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggle(); } });
+  }
+  document.getElementById('toggle').addEventListener('click', toggle);
+  document.getElementById('scrub').addEventListener('input', (e) => { cancelAnimationFrame(live.raf); live.t = +e.target.value; live.target = live.t >= .5 ? 1 : 0; paint(); });
+}
+
+// ---------- variant switcher
+function go(delta) {
+  current = KEYS[(KEYS.indexOf(current) + delta + KEYS.length) % KEYS.length];
+  const url = new URL(location.href); url.searchParams.set('variant', current); history.replaceState(null, '', url);
+  render();
+}
+document.getElementById('prev').addEventListener('click', () => go(-1));
+document.getElementById('next').addEventListener('click', () => go(1));
+document.addEventListener('keydown', (e) => {
+  const el = document.activeElement;
+  if (el && (el.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName))) return;
+  if (e.metaKey || e.ctrlKey || e.altKey) return;
+  if (e.key === 'ArrowLeft') go(-1);
+  else if (e.key === 'ArrowRight') go(1);
+  else if (e.key === 't' || e.key === 'T') toggle();
+});
+render();
+</script>
+</body>
+</html>
