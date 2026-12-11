@@ -13,6 +13,8 @@
 
 ## What it does
 
+Click the menu bar icon to open the menu. Use **Keep Awake** to start or stop a session, or choose **Turn On For** to pick a duration.
+
 - **Keeps the Mac awake for as long as you want:** indefinitely, or for minutes, hours or days. Set a default, or pick a custom time from the menu.
 - **Works with the lid closed or the screen saver running.** Lid-closed mode needs a one-time admin approval.
 - **Turns itself off when you sleep the Mac by hand**, so it never fights you.

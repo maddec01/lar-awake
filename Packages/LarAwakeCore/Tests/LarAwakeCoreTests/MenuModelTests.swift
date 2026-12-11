@@ -18,9 +18,8 @@ final class MenuModelTests: XCTestCase {
             locale: enGB
         )
         XCTAssertEqual(model.statusTitle, "Off")
-        XCTAssertEqual(model.toggleTitle, "Turn On")
+        XCTAssertEqual(model.tooltip, "Lar Awake: Off — Default: 2 h")
         XCTAssertFalse(model.isActive)
-        XCTAssertTrue(model.tooltip.contains("2 h"))
         XCTAssertEqual(model.accessibilityLabel, "Lar Awake — Off")
     }
 
@@ -32,7 +31,7 @@ final class MenuModelTests: XCTestCase {
             locale: enGB
         )
         XCTAssertEqual(model.statusTitle, "Awake indefinitely")
-        XCTAssertEqual(model.toggleTitle, "Turn Off")
+        XCTAssertEqual(model.tooltip, "Lar Awake: \(model.statusTitle)")
         XCTAssertTrue(model.isActive)
     }
 
@@ -47,7 +46,7 @@ final class MenuModelTests: XCTestCase {
             locale: enGB
         )
         XCTAssertEqual(model.statusTitle, "Awake until 14:30")
-        XCTAssertEqual(model.toggleTitle, "Turn Off")
+        XCTAssertEqual(model.tooltip, "Lar Awake: \(model.statusTitle)")
     }
 
     func testTomorrowTimedStatusTitle() {

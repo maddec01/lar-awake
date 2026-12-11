@@ -34,12 +34,7 @@ final class StatusBarController: NSObject, NSMenuDelegate {
         self.onQuit = onQuit
         super.init()
 
-        if let button = statusItem.button {
-            button.target = self
-            button.action = #selector(statusItemClicked(_:))
-            button.sendAction(on: [.leftMouseUp, .rightMouseUp])
-        }
-
+        statusItem.menu = menu
         updateStatusItem()
     }
 
@@ -50,25 +45,42 @@ final class StatusBarController: NSObject, NSMenuDelegate {
         button.imagePosition = .imageOnly
         button.toolTip = model.tooltip
         button.setAccessibilityLabel(model.accessibilityLabel)
+        updateHeader(model)
     }
 
-    @objc private func statusItemClicked(_ sender: NSStatusBarButton) {
-        let event = NSApp.currentEvent
-        let openMenu = event?.type == .rightMouseUp
-            || event?.modifierFlags.contains(.option) == true
-            || event?.modifierFlags.contains(.control) == true
+    private let awakeSwitch = NSSwitch()
+    private let detail = NSTextField(labelWithString: "")
 
-        if openMenu {
-            showMenu()
-        } else {
-            controller.toggle()
-        }
+    private func updateHeader(_ model: MenuModel) {
+        awakeSwitch.state = model.isActive ? .on : .off
+        detail.stringValue = model.isActive ? model.statusTitle : "Off · Default: " + model.defaultDuration.displayTitle
+        awakeSwitch.setAccessibilityValueDescription(detail.stringValue)
     }
 
-    func showMenu() {
-        statusItem.menu = menu
-        statusItem.button?.performClick(nil)
-    }
+    private lazy var header: NSMenuItem = {
+        let title = NSTextField(labelWithString: "Keep Awake")
+        title.font = .systemFont(ofSize: 14, weight: .semibold)
+        detail.font = .systemFont(ofSize: 12)
+        detail.textColor = .secondaryLabelColor
+        awakeSwitch.target = self
+        awakeSwitch.action = #selector(toggleAwake)
+        awakeSwitch.setAccessibilityLabel(title.stringValue)
+
+        let labels = NSStackView(views: [title, detail])
+        labels.orientation = .vertical
+        labels.alignment = .leading
+        labels.spacing = 2
+        let row = NSStackView(views: [labels, NSView(), awakeSwitch])
+        row.alignment = .centerY
+        row.edgeInsets = NSEdgeInsets(top: 0, left: 16, bottom: 0, right: 16)
+        row.heightAnchor.constraint(equalToConstant: 54).isActive = true
+        row.frame = NSRect(x: 0, y: 0, width: 260, height: 54)
+        row.autoresizingMask = [.width]
+        let item = NSMenuItem(title: title.stringValue, action: #selector(toggleAwake), keyEquivalent: "")
+        item.target = self
+        item.view = row
+        return item
+    }()
 
     // MARK: - NSMenuDelegate
 
@@ -77,15 +89,20 @@ final class StatusBarController: NSObject, NSMenuDelegate {
 
         let model = controller.menuModel()
 
-        let statusLine = NSMenuItem(title: model.statusTitle, action: nil, keyEquivalent: "")
-        statusLine.isEnabled = false
-        menu.addItem(statusLine)
+        updateHeader(model)
+        menu.addItem(header)
+        menu.addItem(.separator())
 
-        let toggleItem = NSMenuItem(title: model.toggleTitle, action: #selector(toggleAwake), keyEquivalent: "")
-        toggleItem.target = self
-        menu.addItem(toggleItem)
+        @discardableResult
+        func add(_ title: String, _ symbol: String, _ action: Selector?, key: String = "") -> NSMenuItem {
+            let item = NSMenuItem(title: title, action: action, keyEquivalent: key)
+            item.image = NSImage(systemSymbolName: symbol, accessibilityDescription: nil)
+            item.target = self
+            menu.addItem(item)
+            return item
+        }
 
-        let durationMenuItem = NSMenuItem(title: "Turn On For", action: nil, keyEquivalent: "")
+        let durationMenuItem = add(model.isActive ? "Change Duration" : "Turn On For", "timer", nil)
         let submenu = NSMenu()
         for preset in model.presets {
             let item = NSMenuItem(title: preset.menuTitle, action: #selector(selectPreset(_:)), keyEquivalent: "")
@@ -98,38 +115,19 @@ final class StatusBarController: NSObject, NSMenuDelegate {
         customItem.target = self
         submenu.addItem(customItem)
         durationMenuItem.submenu = submenu
-        menu.addItem(durationMenuItem)
 
         menu.addItem(.separator())
-
-        let settingsItem = NSMenuItem(title: "Settings…", action: #selector(openSettings), keyEquivalent: ",")
-        settingsItem.target = self
-        menu.addItem(settingsItem)
-
+        add("Settings…", "gearshape", #selector(openSettings), key: ",")
+        add("Check for Updates…", "arrow.triangle.2.circlepath", #selector(checkForUpdates))
+        add("About Lar Awake", "info.circle", #selector(openAbout))
         menu.addItem(.separator())
-
-        let updatesItem = NSMenuItem(title: "Check for Updates…", action: #selector(checkForUpdates), keyEquivalent: "")
-        updatesItem.target = self
-        menu.addItem(updatesItem)
-
-        let aboutItem = NSMenuItem(title: "About Lar Awake", action: #selector(openAbout), keyEquivalent: "")
-        aboutItem.target = self
-        menu.addItem(aboutItem)
-
-        menu.addItem(.separator())
-
-        let quitItem = NSMenuItem(title: "Quit Lar Awake", action: #selector(quitApp), keyEquivalent: "q")
-        quitItem.target = self
-        menu.addItem(quitItem)
-    }
-
-    func menuDidClose(_ menu: NSMenu) {
-        statusItem.menu = nil
+        add("Quit Lar Awake", "power", #selector(quitApp), key: "q")
     }
 
     // MARK: - Actions
 
     @objc private func toggleAwake() {
+        menu.cancelTracking()
         controller.toggle()
     }
 

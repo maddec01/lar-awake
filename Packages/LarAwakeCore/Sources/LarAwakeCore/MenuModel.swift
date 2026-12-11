@@ -2,7 +2,6 @@ import Foundation
 
 public struct MenuModel: Equatable, Sendable {
     public let statusTitle: String
-    public let toggleTitle: String
     public let isActive: Bool
     public let iconStyle: MenuBarIconStyle
     public let presets: [AwakeDuration]
@@ -19,20 +18,11 @@ public struct MenuModel: Equatable, Sendable {
     ) -> MenuModel {
         let statusTitle = state.statusText(now: now, calendar: calendar, locale: locale)
         let isActive = state.isActive
-        let toggleTitle = isActive ? "Turn Off" : "Turn On"
-        let tooltip: String
-        let accessibilityLabel: String
-        if isActive {
-            tooltip = "Lar Awake: \(statusTitle) — Click to turn off, right-click for menu"
-            accessibilityLabel = "Lar Awake — \(statusTitle)"
-        } else {
-            tooltip = "Lar Awake: Off — Click to keep awake (\(settings.defaultDuration.displayTitle)), right-click for menu"
-            accessibilityLabel = "Lar Awake — Off"
-        }
+        let tooltip = isActive ? "Lar Awake: \(statusTitle)" : "Lar Awake: Off — Default: \(settings.defaultDuration.displayTitle)"
+        let accessibilityLabel = "Lar Awake — \(statusTitle)"
 
         return MenuModel(
             statusTitle: statusTitle,
-            toggleTitle: toggleTitle,
             isActive: isActive,
             iconStyle: settings.menuBarIconStyle,
             presets: AwakeDuration.presets,

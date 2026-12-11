@@ -33,7 +33,7 @@ bash scripts/release-secrets.sh --dry-run # preview without changing GitHub
 ```
 
 Start a Release from **Actions → Release → Run workflow** on `main`:
-- `nightly` builds `main`'s head once `CI` passed for that commit (published as a prerelease).
+- `nightly` builds `main`'s head once `CI` passed for that commit (published as a prerelease). After publication, the workflow copies the signed appcast to the persistent `nightly-feed` prerelease and checks the public download against the generated file. Nightly builds use that feed because GitHub excludes prereleases from `releases/latest`.
 - `stable` rebuilds the latest Nightly's commit as `v<version>` and marks it as the latest release (which updates `releases/latest/download/appcast.xml`).
 
 To ship a stable release:
