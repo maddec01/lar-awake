@@ -6,9 +6,11 @@
 <title>Menu bar icon prototype</title>
 <!--
   THROWAWAY PROTOTYPE. Not app code; Build implements the picked variant properly.
-  Plan: "What should the Lar Awake menu bar icon look like, on and off?" Round 2: 3 variants (D Eye, E Phase, F Horizon),
-  standalone page (no host page exists yet), ?variant=eye|phase|horizon (or d|e|f), ←/→ to cycle.
-  Round 1 (A Mark, B Lid, C Switch) is in git history: Mark and Switch were rejected, the Lid's eye direction carried on as D.
+  Plan: "What should the Lar Awake menu bar icon look like, on and off?" Round 3: 3 Eye-only variants (G Slash, H Hood, I Fill),
+  standalone page (no host page exists yet), ?variant=slash|hood|fill (or g|h|i), ←/→ to cycle.
+  Earlier rounds are in git history. Round 1: A Mark, B Lid, C Switch. Round 2: D Eye, E Phase, F Horizon. The Eye won; Phase
+  and Horizon read as dark-mode / Night Shift switches. D's closed state (an empty dome over three hanging lashes) read as a
+  jellyfish, so round 3 has no lashes, no hanging lines and no hollow dome over a lid.
   The geometry lives in the "glyphs" script below; `node prototypes/menu-bar-icon/export.mjs` writes svg/<variant>-{on,off}.svg from it.
 -->
 <style>
@@ -111,75 +113,175 @@
 
 <script id="glyphs">
 // Every glyph lives in an 18 × 18 pt box. draw(t, ink): t = 0 is off, 1 is on, in between is the transition.
-// Round 2 rule: off and on share one envelope (same height, same width) and roughly the same ink, so neither state
-// looks smaller or fainter than the other. One stroke weight (1.5 pt) everywhere; straight edges on the half-point grid.
+// Round 3 rule: Eye only. Each glyph is ONE filled <path> made of circular arcs and straight lines (nonzero winding,
+// holes wound the other way): no strokes, masks or clip paths, so NSImage draws exactly what the browser draws.
+// Knockouts (the slash gap, the iris tucked under the lid) are cut geometrically by the small clipper below.
+// All three share one almond: 15 × 11 pt, corners at (1.5, 9) and (16.5, 9), outline 1.5 pt.
 const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
 const lerp = (a, b, t) => a + (b - a) * t;
 const ease = (t) => t < .5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2;
 const n = (x) => +(+x).toFixed(3);
-const SW = 1.5;
-const stroke = (ink, cap = 'butt') => `fill="none" stroke="${ink}" stroke-width="${SW}" stroke-linecap="${cap}"`;
-const circle = (cx, cy, r) => `M${n(cx - r)} ${n(cy)}a${n(r)} ${n(r)} 0 1 0 ${n(2 * r)} 0a${n(r)} ${n(r)} 0 1 0 ${n(-2 * r)} 0z`;
-// a disc (cx, cy, R) with a shadow disc (sx, sy, r) taken out of it, as one plain path (no masks: safe for NSImage)
-function crescent(cx, cy, R, sx, sy, r) {
-  const dx = sx - cx, dy = sy - cy, d = Math.hypot(dx, dy);
-  if (d >= R + r - 1e-3) return circle(cx, cy, R);
-  const ux = dx / d, uy = dy / d, a = (R * R - r * r + d * d) / (2 * d), h = Math.sqrt(Math.max(0, R * R - a * a));
-  const P = [cx + a * ux - h * uy, cy + a * uy + h * ux], M = [cx + a * ux + h * uy, cy + a * uy - h * ux];
-  return `M${n(P[0])} ${n(P[1])}A${n(R)} ${n(R)} 0 ${a > 0 ? 1 : 0} 1 ${n(M[0])} ${n(M[1])}A${n(r)} ${n(r)} 0 ${a > d ? 1 : 0} 0 ${n(P[0])} ${n(P[1])}z`;
+const TAU = 2 * Math.PI, EPS = 1e-6;
+const mod = (x, m) => ((x % m) + m) % m;
+
+// ---------- segments: a line from p to q, or an arc around c of radius r from angle a0 sweeping da (da > 0 = clockwise on screen)
+const L = (p, q) => ({ k: 'L', p, q });
+const A = (c, r, a0, da) => ({ k: 'A', c, r, a0, da });
+const at = (s, u) => s.k === 'L' ? [lerp(s.p[0], s.q[0], u), lerp(s.p[1], s.q[1], u)]
+  : [s.c[0] + s.r * Math.cos(s.a0 + s.da * u), s.c[1] + s.r * Math.sin(s.a0 + s.da * u)];
+const sub = (s, u0, u1) => s.k === 'L' ? L(at(s, u0), at(s, u1)) : A(s.c, s.r, s.a0 + s.da * u0, s.da * (u1 - u0));
+const rev = (s) => s.k === 'L' ? L(s.q, s.p) : A(s.c, s.r, s.a0 + s.da, -s.da);
+const reverse = (segs) => segs.map(rev).reverse();                     // flips a contour's winding: turns a shape into a hole
+const dist = (p, q) => Math.hypot(p[0] - q[0], p[1] - q[1]);
+
+// the arc from (x0, y) to (x1, y) whose middle sits `sag` below the chord (negative = above)
+function arcThrough(x0, x1, y, sag) {
+  if (Math.abs(sag) < 1e-3) return L([x0, y], [x1, y]);
+  const m = (x0 + x1) / 2, c = (x1 - x0) / 2, r = (c * c + sag * sag) / (2 * Math.abs(sag)), cy = y + sag - Math.sign(sag) * r;
+  const a0 = Math.atan2(y - cy, x0 - m), a1 = Math.atan2(y - cy, x1 - m);
+  let da = a1 - a0; if (sag < 0 && da < 0) da += TAU; if (sag > 0 && da > 0) da -= TAU;
+  return A([m, cy], r, a0, da);
 }
-// the part of a disc above the line y = cut
-function above(cx, cy, r, cut) {
-  if (cy + r <= cut) return circle(cx, cy, r);
-  if (cy - r >= cut) return '';
-  const w = Math.sqrt(r * r - (cut - cy) ** 2);
-  return `M${n(cx - w)} ${n(cut)}A${n(r)} ${n(r)} 0 ${cy < cut ? 1 : 0} 1 ${n(cx + w)} ${n(cut)}z`;
+const circle = (cx, cy, r, dir = 1) => [A([cx, cy], r, 0, dir * TAU)];
+// a symmetric almond centred on (cx, cy): corners at cx ± hw, apex `top` above, base `bot` below. Clockwise.
+const almond = (cx, cy, hw, top, bot) => [arcThrough(cx - hw, cx + hw, cy, -top), rev(arcThrough(cx - hw, cx + hw, cy, bot))];
+// the band between two arcs through the same corners (sagA above sagB). Clockwise.
+const band = (cx, cy, hw, sagA, sagB) => [arcThrough(cx - hw, cx + hw, cy, sagA), rev(arcThrough(cx - hw, cx + hw, cy, sagB))];
+const stadium = (p, q, w) => {                                           // a round-capped bar from p to q, half-width w
+  const len = dist(p, q) || 1e-9, ux = (q[0] - p[0]) / len, uy = (q[1] - p[1]) / len, nx = -uy, ny = ux, a = Math.atan2(ny, nx);
+  return [L([p[0] + nx * w, p[1] + ny * w], [q[0] + nx * w, q[1] + ny * w]), A(q, w, a, -Math.PI),
+          L([q[0] - nx * w, q[1] - ny * w], [p[0] - nx * w, p[1] - ny * w]), A(p, w, a + Math.PI, -Math.PI)];
+};
+
+// ---------- clipping a contour to a half-plane or a disc (inside or outside), exactly, arcs stay arcs
+const plane = (nx, ny, k) => ({ f: (p) => nx * p[0] + ny * p[1] - k, line: [nx, ny, k] });      // keeps nx·x + ny·y ≥ k
+const disc = (cx, cy, r, inside = true) => ({ f: (p) => (inside ? 1 : -1) * (r - Math.hypot(p[0] - cx, p[1] - cy)), circ: [cx, cy, r], inside });
+function area(segs) {
+  let a = 0; for (const s of segs) for (let i = 0; i < 8; i++) { const p = at(s, i / 8), q = at(s, (i + 1) / 8); a += p[0] * q[1] - q[0] * p[1]; }
+  return a / 2;
 }
-const rays = (ink, cx, cy, r0, len, degs, cap) => len < .05 ? '' : degs.map((deg) => {
-  const a = deg * Math.PI / 180, c = Math.cos(a), s = Math.sin(a);
-  return `<path d="M${n(cx + r0 * c)} ${n(cy + r0 * s)}L${n(cx + (r0 + len) * c)} ${n(cy + (r0 + len) * s)}" ${stroke(ink, cap)}/>`;
-}).join('');
+function roots(s, b) {
+  const us = [], push = (u) => { if (u > EPS && u < 1 - EPS) us.push(u); };
+  const onArc = (pt) => push(mod((Math.atan2(pt[1] - s.c[1], pt[0] - s.c[0]) - s.a0) * Math.sign(s.da), TAU) / Math.abs(s.da));
+  if (b.line) {
+    const [nx, ny, k] = b.line;
+    if (s.k === 'L') { const fp = b.f(s.p), fq = b.f(s.q); if (fp * fq < 0) push(fp / (fp - fq)); }
+    else { const v = (k - nx * s.c[0] - ny * s.c[1]) / s.r; if (Math.abs(v) < 1) { const phi = Math.atan2(ny, nx), w = Math.acos(v);
+      for (const th of [phi + w, phi - w]) onArc([s.c[0] + s.r * Math.cos(th), s.c[1] + s.r * Math.sin(th)]); } }
+  } else {
+    const [ox, oy, R] = b.circ;
+    if (s.k === 'L') {
+      const dx = s.q[0] - s.p[0], dy = s.q[1] - s.p[1], fx = s.p[0] - ox, fy = s.p[1] - oy;
+      const qa = dx * dx + dy * dy, qb = 2 * (fx * dx + fy * dy), qc = fx * fx + fy * fy - R * R, D = qb * qb - 4 * qa * qc;
+      if (D > 0) for (const sg of [-1, 1]) push((-qb + sg * Math.sqrt(D)) / (2 * qa));
+    } else {
+      const dx = ox - s.c[0], dy = oy - s.c[1], d = Math.hypot(dx, dy);
+      if (d > EPS && d < s.r + R && d > Math.abs(s.r - R)) {
+        const a = (s.r * s.r - R * R + d * d) / (2 * d), h = Math.sqrt(s.r * s.r - a * a), bx = s.c[0] + a * dx / d, by = s.c[1] + a * dy / d;
+        onArc([bx - h * dy / d, by + h * dx / d]); onArc([bx + h * dy / d, by - h * dx / d]);
+      }
+    }
+  }
+  return us.sort((x, y) => x - y);
+}
+function connect(b, p, q, orient) {                                      // walk along the clip boundary from p to q
+  if (dist(p, q) < 1e-6) return [];
+  if (b.line) return [L(p, q)];
+  const [ox, oy, R] = b.circ, dir = orient * (b.inside ? 1 : -1);
+  const a0 = Math.atan2(p[1] - oy, p[0] - ox), raw = Math.atan2(q[1] - oy, q[0] - ox) - a0;
+  return [A([ox, oy], R, a0, dir > 0 ? mod(raw, TAU) : -mod(-raw, TAU))];
+}
+function clip(segs, b) {                                                 // the part of a convex contour on the kept side of b
+  if (!segs) return null;
+  const pieces = [];
+  for (const s of segs) {
+    const us = [0, ...roots(s, b), 1];
+    for (let i = 0; i < us.length - 1; i++) if (us[i + 1] - us[i] > 1e-9) { const q = sub(s, us[i], us[i + 1]); pieces.push({ q, in: b.f(at(q, .5)) >= 0 }); }
+  }
+  if (pieces.every((p) => p.in)) return segs;
+  if (!pieces.some((p) => p.in)) return null;
+  const orient = Math.sign(area(segs)), N = pieces.length;
+  const i0 = pieces.findIndex((p, i) => p.in && !pieces[(i - 1 + N) % N].in), out = [];
+  let from = null;
+  for (let j = 0; j < N; j++) {
+    const p = pieces[(i0 + j) % N];
+    if (!p.in) { if (!from) from = at(out[out.length - 1], 1); continue; }
+    if (from) { out.push(...connect(b, from, at(p.q, 0), orient)); from = null; }
+    out.push(p.q);
+  }
+  if (from) out.push(...connect(b, from, at(out[0], 0), orient));
+  return out;
+}
+const clipAll = (segs, bs) => bs.reduce((acc, b) => clip(acc, b), segs);
+
+// ---------- contours → one SVG path
+function pathD(contours) {
+  let d = '';
+  for (const segs of contours) {
+    if (!segs || !segs.length || Math.abs(area(segs)) < 1e-4) continue;
+    const p0 = at(segs[0], 0); d += `M${n(p0[0])} ${n(p0[1])}`;
+    segs.forEach((s, i) => {
+      if (s.k === 'L') { if (i < segs.length - 1 || dist(s.q, p0) > 1e-6) d += `L${n(s.q[0])} ${n(s.q[1])}`; return; }
+      if (Math.abs(s.da) < 1e-9) return;
+      for (const q of Math.abs(s.da) > 1.5 * Math.PI ? [sub(s, 0, .5), sub(s, .5, 1)] : [s]) {
+        const e = at(q, 1); d += `A${n(q.r)} ${n(q.r)} 0 ${Math.abs(q.da) > Math.PI ? 1 : 0} ${q.da > 0 ? 1 : 0} ${n(e[0])} ${n(e[1])}`;
+      }
+    });
+    d += 'z';
+  }
+  return d;
+}
+const fillPath = (contours, ink) => `<path d="${pathD(contours)}" fill="${ink}"/>`;
+
+// ---------- the shared almond
+const HW = 7.5, H = 5.5, W = 1.5;                                        // half-width, half-height, outline weight
+const RO = (HW * HW + H * H) / (2 * H), DO = RO - H;                     // each lid is an arc of radius RO centred DO past the middle
+const HWI = Math.sqrt((RO - W) ** 2 - DO * DO), HI = H - W;              // the inner edge: concentric, so the outline is exactly W everywhere
+const outerAlmond = () => almond(9, 9, HW, H, H);
+const innerAlmond = () => almond(9, 9, HWI, HI, HI);
 
 const GLYPHS = {
-  eye: {
-    key: 'D', name: 'Eye',
-    pitch: 'Round 1\'s eye, rebuilt so resting and awake are the same size: the upper lid never moves, so the closed eye keeps the open eye\'s full silhouette.',
-    states: 'Off: the full-height upper lid over a shut lid line with three flat-ended lashes, 16 × 12 pt. On: the same lid over an open almond with a round pupil, 16 × 12 pt. The lid line drops, the lashes tuck away and the pupil opens.',
+  slash: {
+    key: 'G', name: 'Slash',
+    pitch: 'The SF Symbols idiom everyone already reads: an open eye when awake, the same eye struck through when resting. Nothing to learn, and the eye never changes size.',
+    states: 'Off: the outlined eye, pupil gone, struck top-left to bottom-right by a round-capped 1.5 pt slash with a 1 pt knockout either side, 15 × 13.5 pt. On: the same outline with a solid 6 pt pupil, 15 × 11 pt. The slash wipes off towards the top-left (and draws back on) as the pupil opens, its gap cut as it goes.',
     draw(t, ink) {
-      const y = 9, x0 = 1.5, x1 = 16.5, top = -1.5;                     // upper lid: peak 3.75, fixed in both states
-      const lid = lerp(16, 19.5, ease(t));                               // lower curve: shut lid line (12.5) → lower lid (14.25)
-      let out = `<path d="M${x0} ${y}Q9 ${top} ${x1} ${y}Q9 ${n(lid)} ${x0} ${y}z" ${stroke(ink)} stroke-linejoin="round"/>`;
-      const p = 3.25 * ease(clamp((t - .3) / .7));                       // pupil
-      if (p > .05) out += `<path d="${circle(9, 9, p)}" fill="${ink}"/>`;
-      const len = 2.5 * clamp(1 - 2 * t);                                 // lashes: flat ends, normal to the lid line
-      if (len > .05) for (const u of [.25, .5, .75]) {
-        const px = x0 + 15 * u, py = (1 - u) ** 2 * y + 2 * u * (1 - u) * lid + u * u * y;
-        let vx = -2 * (lid - y) * (1 - 2 * u), vy = 15; const m = Math.hypot(vx, vy);
-        out += `<path d="M${n(px)} ${n(py)}l${n(vx / m * len)} ${n(vy / m * len)}" ${stroke(ink)}/>`;
-      }
-      return out;
+      const s = 1 - ease(t), p = 3 * ease(clamp((t - .15) / .85));      // how much of the slash is drawn; the pupil
+      const eye = [outerAlmond(), reverse(innerAlmond())];
+      if (p > .05) eye.push(circle(9, 9, p));                            // off: no pupil, so no slivers of it either side of the cut
+      if (s < .002) return fillPath(eye, ink);
+      const r = Math.SQRT1_2, w = W / 2, g = w + 1;                      // slash half-width, knockout half-width (1 pt gap)
+      const P0 = [2.75, 2.75], P1 = [15.25, 15.25], tip = [lerp(P0[0], P1[0], s), lerp(P0[1], P1[1], s)];
+      const reach = r * (tip[0] + tip[1]) + w + 1;                       // the knockout ends 1 pt past the slash's cap
+      const sides = [[plane(r, -r, g)], [plane(-r, r, g)], [plane(-r, r, -g), plane(r, -r, -g), plane(r, r, reach)]];
+      const pieces = sides.flatMap((bs) => eye.map((c) => clipAll(c, bs)));
+      return fillPath([...pieces, reverse(stadium(P0, tip, w))], ink);
     },
   },
-  phase: {
-    key: 'E', name: 'Phase',
-    pitch: 'One orb that goes from night to day: a crescent moon at rest, a radiant sun when awake. The most widely understood sleep/wake pair there is, drawn in SF Symbols\' own idiom.',
-    states: 'Off: a solid crescent moon, 14 pt. On: a solid sun core with eight round-capped rays, 17.5 pt. The shadow slides off the moon, the full disc condenses into the core and the rays grow out.',
+  hood: {
+    key: 'H', name: 'Hood',
+    pitch: 'A real eyelid. Awake, the iris sits tucked under both lids; at rest the upper lid comes down as one solid hood and leaves a calm crescent of a slit. The eye\'s silhouette never changes.',
+    states: 'Off: the solid upper lid closed down to a thin curved slit, over a 1.5 pt lower lid, 15 × 11 pt. On: the same outline open, with a large iris cut 1 pt clear of both lids, 15 × 11 pt. The lid edge travels down through the corners, swallowing the iris as it goes.',
     draw(t, ink) {
-      const a = ease(clamp(t / .55)), b = ease(clamp((t - .3) / .45)), c = ease(clamp((t - .55) / .45));
-      const R = lerp(7, 3.75, b), off = lerp(3.5, 10, a);                // shadow leaves along the up-right diagonal
-      return `<path d="${crescent(9, 9, R, 9 + off, 9 - off, 5.5)}" fill="${ink}"/>` +
-        rays(ink, 9, 9, 6, 2 * c, [0, 45, 90, 135, 180, 225, 270, 315], 'round');   // rays only once the core is small
+      const sag = lerp(2.25, -HI, ease(t)), gap = 1;                      // lid edge: bowed down to a slit (off) → up at the inner outline (on)
+      const edge = arcThrough(9 - HWI, 9 + HWI, 9, sag), lower = arcThrough(9 - HWI, 9 + HWI, 9, HI);
+      const lid = [arcThrough(9 - HW, 9 + HW, 9, -H), L([9 + HW, 9], [9 + HWI, 9]), rev(edge), L([9 - HWI, 9], [9 - HW, 9])];
+      const base = [rev(arcThrough(9 - HW, 9 + HW, 9, H)), L([9 - HW, 9], [9 - HWI, 9]), lower, L([9 + HWI, 9], [9 + HW, 9])];
+      const belowEdge = edge.k === 'L' ? plane(0, 1, 9 + gap) : sag < 0 ? disc(edge.c[0], edge.c[1], edge.r - gap) : disc(edge.c[0], edge.c[1], edge.r + gap, false);
+      const iris = clipAll(circle(9, 9, 3.75), [belowEdge, disc(lower.c[0], lower.c[1], lower.r - gap)]);
+      return fillPath([lid, base, iris], ink);
     },
   },
-  horizon: {
-    key: 'F', name: 'Horizon',
-    pitch: 'A landscape instead of an object: the sun sits sunk on a flat horizon when off and rises clear of it, rays out, when awake. Flat ends and a hard baseline nod to Lar\'s geometry.',
-    states: 'Off: a wide half-sun resting on the horizon, 16 × 9.5 pt. On: the full sun risen above it with five flat-ended rays, 16 × 14 pt. The sun lifts out of the horizon, tightens into a disc and throws its rays.',
+  fill: {
+    key: 'I', name: 'Fill',
+    pitch: 'Figure and ground, like eye versus eye.fill: a quiet outline when resting, a solid eye with a bright iris ring when awake. The state is the weight, so it reads even in the corner of your eye.',
+    states: 'Off: a 1.5 pt outlined eye with a closed lid line curving through its corners, 15 × 11 pt. On: the solid eye with a 1.25 pt iris ring knocked out round a solid pupil, 15 × 11 pt. The outline floods solid, then the iris opens out of the middle.',
     draw(t, ink) {
-      const a = ease(clamp(t / .7)), b = ease(clamp((t - .45) / .55));
-      const r = lerp(6.5, 3.5, a), cy = lerp(13, 9.25, a);               // below y = 13 the sun is "set" (1 pt clear of the bar)
-      return `<path d="M1 14H17V15.5H1z" fill="${ink}"/><path d="${above(9, cy, r, 13)}" fill="${ink}"/>` +
-        rays(ink, 9, 9.25, 5.25, 2 * b, [180, 225, 270, 315, 0], 'butt');
+      const a = ease(clamp(t / .5)), b = ease(clamp((t - .5) / .5)), k = 1 - a;
+      const cs = [outerAlmond()];
+      if (k > .005) cs.push(reverse(almond(9, 9, HWI * k, HI * k, HI * k)), band(9, 9, HWI * k, .5 * k, 2 * k));
+      if (b > .005) cs.push(circle(9, 9, 3.75 * b, -1), circle(9, 9, 2.5 * b));
+      return fillPath(cs, ink);
     },
   },
 };
@@ -221,7 +323,7 @@ function render() {
   const g = GLYPHS[current];
   document.title = `${g.key} · ${g.name} — menu bar icon prototype`;
   app.innerHTML = `
-  <div class="eyebrow">Lar Awake · throwaway prototype · round 2 · ${KEYS.length} variants</div>
+  <div class="eyebrow">Lar Awake · throwaway prototype · round 3 · ${KEYS.length} Eye variants</div>
   <h1><span class="key">${g.key} ·</span> ${g.name}</h1>
   <p class="pitch">${g.pitch}</p>
   <p class="states">${g.states}</p>
@@ -263,8 +365,8 @@ function render() {
 
   <section>
     <h2>Off / on balance</h2>
-    <p class="note">Round 2's bar: neither state may look smaller or fainter. Measured from a 4× raster of each SVG: ink is the
-      area covered, the box is the bounding box of the ink, both in points.</p>
+    <p class="note">Both states have to hold their own next to Wi-Fi and Battery. Measured from a 4× raster of each SVG: ink is the
+      area covered, the box is the bounding box of the ink, both in points. I · Fill is lighter when off on purpose: weight is its signal.</p>
     <div class="row">${MODES.map(m => `<figure><div class="tile ${m}" style="grid-auto-flow:column;gap:18px">${icon(current, 0, 54)}${icon(current, 1, 54)}</div><figcaption>${cap(m)} · off | on, 3×</figcaption></figure>`).join('')}</div>
     <table class="measure" id="measure"><tr><th></th><th>Ink</th><th>Box</th></tr></table>
   </section>
@@ -281,7 +383,7 @@ function render() {
   </section>
 
   <section>
-    <h2>All round 2 variants</h2>
+    <h2>All round 3 variants</h2>
     <p class="note">For comparison only, at real size: off | on.</p>
     <div class="checks">${KEYS.map(k => MODES.map(m => `<figure><div class="tile ${m}">${icon(k, 0)}${icon(k, 1)}</div><figcaption>${GLYPHS[k].key} · ${GLYPHS[k].name} · ${m}</figcaption></figure>`).join('')).join('')}</div>
   </section>`;
