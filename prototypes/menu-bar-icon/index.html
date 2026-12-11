@@ -6,11 +6,12 @@
 <title>Menu bar icon prototype</title>
 <!--
   THROWAWAY PROTOTYPE. Not app code; Build implements the picked variant properly.
-  Plan: "What should the Lar Awake menu bar icon look like, on and off?" Round 3: 3 Eye-only variants (G Slash, H Hood, I Fill),
-  standalone page (no host page exists yet), ?variant=slash|hood|fill (or g|h|i), ←/→ to cycle.
-  Earlier rounds are in git history. Round 1: A Mark, B Lid, C Switch. Round 2: D Eye, E Phase, F Horizon. The Eye won; Phase
-  and Horizon read as dark-mode / Night Shift switches. D's closed state (an empty dome over three hanging lashes) read as a
-  jellyfish, so round 3 has no lashes, no hanging lines and no hollow dome over a lid.
+  Plan: "What should the Lar Awake menu bar icon look like, on and off?" Round 4: 4 fresh metaphors (J Pilot, K Pulse,
+  L Lamp, M Sandglass), standalone page (no host page exists yet), ?variant=pilot|pulse|lamp|sandglass (or j|k|l|m), ←/→ to cycle.
+  Earlier rounds are in git history. Round 1: A Mark, B Lid, C Switch. Round 2: D Eye, E Phase, F Horizon. Round 3: G Slash,
+  H Hood, I Fill (all eyes). Feedback: the eyes all felt the same and generic. Off the table now: eyes, moon/sun/horizon (read as
+  dark mode / Night Shift), the Lar mark, toggle switches, coffee cups, 4-point sparkles (read as AI) and padlocks (security).
+  The user's own bar (iStat-style CPU box, pill meters, stacked telemetry, a solid battery pill) is mocked in inline SVG/CSS.
   The geometry lives in the "glyphs" script below; `node prototypes/menu-bar-icon/export.mjs` writes svg/<variant>-{on,off}.svg from it.
 -->
 <style>
@@ -37,7 +38,7 @@
   .note { color: var(--muted); font-size: 12.5px; margin: 0 0 14px; }
   figure { margin: 0; }
   figcaption { font-size: 11.5px; color: var(--muted); margin-top: 5px; }
-  .stack { display: grid; gap: 14px; }
+  .stack { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; }
   .row { display: flex; flex-wrap: wrap; gap: 14px; align-items: flex-start; }
 
   /* ---------- simulated macOS menu bar */
@@ -60,6 +61,18 @@
   .item.me.open { background: rgba(0,0,0,.11); }
   .dark .item.me.open { background: rgba(255,255,255,.2); }
   .zoom2 { zoom: 2; }
+
+  /* ---------- a dense, dark telemetry bar, modelled on the user's (drawn here, no screenshot) */
+  .wall.tele { background: radial-gradient(circle at 12% 40%, rgba(255,255,255,.05) 0 1px, transparent 1.5px) 0 0 / 23px 17px,
+    radial-gradient(circle at 60% 70%, rgba(255,255,255,.04) 0 1px, transparent 1.5px) 0 0 / 31px 13px, linear-gradient(100deg, #0c1513, #0f1d1a 60%, #0a1210); padding: 0; }
+  .tbar { height: 32px; display: flex; align-items: center; justify-content: flex-end; gap: 13px; padding: 0 12px; color: rgba(255,255,255,.94);
+    white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .tbar svg { display: block; }
+  .tbar .me { height: 24px; padding: 0 4px; display: flex; align-items: center; border-radius: 5px; }
+  .tbar .duo { font-size: 9.5px; line-height: 9.5px; font-weight: 500; text-align: right; letter-spacing: .01em; }
+  .tbar .clock { font-size: 13.5px; letter-spacing: .01em; }
+  .scrollx { overflow-x: auto; max-width: 100%; }
+
 
   /* ---------- tiles */
   .tile { border-radius: 10px; padding: 14px; display: grid; place-items: center; position: relative; }
@@ -113,10 +126,9 @@
 
 <script id="glyphs">
 // Every glyph lives in an 18 × 18 pt box. draw(t, ink): t = 0 is off, 1 is on, in between is the transition.
-// Round 3 rule: Eye only. Each glyph is ONE filled <path> made of circular arcs and straight lines (nonzero winding,
-// holes wound the other way): no strokes, masks or clip paths, so NSImage draws exactly what the browser draws.
-// Knockouts (the slash gap, the iris tucked under the lid) are cut geometrically by the small clipper below.
-// All three share one almond: 15 × 11 pt, corners at (1.5, 9) and (16.5, 9), outline 1.5 pt.
+// Round 4 rule: no eyes, moons, suns, brand mark, switches, cups, sparkles or padlocks. Each glyph is ONE filled <path> of
+// circular arcs and straight lines (nonzero winding): no strokes, masks or clip paths, so NSImage draws exactly what the
+// browser draws. Strokes are built as round-capped capsules; cuts are made geometrically by the small clipper below.
 const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
 const lerp = (a, b, t) => a + (b - a) * t;
 const ease = (t) => t < .5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2;
@@ -143,10 +155,6 @@ function arcThrough(x0, x1, y, sag) {
   return A([m, cy], r, a0, da);
 }
 const circle = (cx, cy, r, dir = 1) => [A([cx, cy], r, 0, dir * TAU)];
-// a symmetric almond centred on (cx, cy): corners at cx ± hw, apex `top` above, base `bot` below. Clockwise.
-const almond = (cx, cy, hw, top, bot) => [arcThrough(cx - hw, cx + hw, cy, -top), rev(arcThrough(cx - hw, cx + hw, cy, bot))];
-// the band between two arcs through the same corners (sagA above sagB). Clockwise.
-const band = (cx, cy, hw, sagA, sagB) => [arcThrough(cx - hw, cx + hw, cy, sagA), rev(arcThrough(cx - hw, cx + hw, cy, sagB))];
 const stadium = (p, q, w) => {                                           // a round-capped bar from p to q, half-width w
   const len = dist(p, q) || 1e-9, ux = (q[0] - p[0]) / len, uy = (q[1] - p[1]) / len, nx = -uy, ny = ux, a = Math.atan2(ny, nx);
   return [L([p[0] + nx * w, p[1] + ny * w], [q[0] + nx * w, q[1] + ny * w]), A(q, w, a, -Math.PI),
@@ -233,55 +241,97 @@ function pathD(contours) {
 }
 const fillPath = (contours, ink) => `<path d="${pathD(contours)}" fill="${ink}"/>`;
 
-// ---------- the shared almond
-const HW = 7.5, H = 5.5, W = 1.5;                                        // half-width, half-height, outline weight
-const RO = (HW * HW + H * H) / (2 * H), DO = RO - H;                     // each lid is an arc of radius RO centred DO past the middle
-const HWI = Math.sqrt((RO - W) ** 2 - DO * DO), HI = H - W;              // the inner edge: concentric, so the outline is exactly W everywhere
-const outerAlmond = () => almond(9, 9, HW, H, H);
-const innerAlmond = () => almond(9, 9, HWI, HI, HI);
+// ---------- strokes as filled contours. Additive contours run clockwise (positive area, y down), so overlapping
+// pieces union under the nonzero rule: a stroke can be a pile of round-capped capsules with no seams.
+const cw = (segs) => area(segs) >= 0 ? segs : reverse(segs);
+const poly = (pts) => pts.map((p, i) => L(p, pts[(i + 1) % pts.length]));
+const ring = (cx, cy, r, w) => [circle(cx, cy, r + w / 2), circle(cx, cy, r - w / 2, -1)];      // a closed annulus
+function arcStroke(c, r, a0, da, w) {                                    // a round-capped stroke along an arc
+  if (da < 0) { a0 += da; da = -da; }
+  const h = w / 2, a1 = a0 + da, P = (a) => [c[0] + r * Math.cos(a), c[1] + r * Math.sin(a)];
+  return [A(c, r + h, a0, da), A(P(a1), h, a1, Math.PI), A(c, r - h, a1, -da), A(P(a0), h, a0 + Math.PI, Math.PI)];
+}
+const line = (p, q, w) => cw(stadium(p, q, w / 2));                     // a round-capped straight stroke
+const polyStroke = (pts, w) => pts.slice(1).map((q, i) => line(pts[i], q, w));   // round caps and joins
+function simplify(pts) {                                                 // drop points on a straight run
+  const o = [pts[0]];
+  for (let i = 1; i < pts.length - 1; i++) {
+    const a = o[o.length - 1], b = pts[i], c = pts[i + 1];
+    if (Math.abs((b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0])) > 1e-4) o.push(b);
+  }
+  o.push(pts[pts.length - 1]);
+  return o;
+}
+function turn(contours, th, k = 1) {                                     // rotate by th and scale by k about the centre
+  if (!th && k === 1) return contours;
+  const P = (p) => { const x = p[0] - 9, y = p[1] - 9; return [9 + k * (x * Math.cos(th) - y * Math.sin(th)), 9 + k * (x * Math.sin(th) + y * Math.cos(th))]; };
+  return contours.map((c) => c && c.map((s) => s.k === 'L' ? L(P(s.p), P(s.q)) : A(P(s.c), s.r * k, s.a0 + th, s.da)));
+}
+
+// ---------- J Pilot
+const PILOT = { r: 6, w: 1.5, gap: 64, dot: 1.5, core: 4 };              // ring centre-line radius, weight, gap (deg), core radii
+
+// ---------- K Pulse
+const PULSE = { x0: 2, x1: 16, y: 9, amp: 2.25, w: 1.5,
+  beat: [[2, 9], [5.5, 9], [7.25, 3], [10.75, 15], [12.5, 9], [16, 9]] };  // flat, 6 pt up, 12 pt down, flat
+const beatAt = (x) => { const b = PULSE.beat; for (let i = 0; i < b.length - 1; i++) if (x <= b[i + 1][0] + 1e-9)
+  return lerp(b[i][1], b[i + 1][1], (x - b[i][0]) / (b[i + 1][0] - b[i][0])); return b[b.length - 1][1]; };
+const restAt = (x) => PULSE.y - PULSE.amp * Math.sin(TAU * (x - PULSE.x0) / (PULSE.x1 - PULSE.x0));
+const PULSE_XS = [...new Set([...Array.from({ length: 57 }, (_, i) => PULSE.x0 + i * (PULSE.x1 - PULSE.x0) / 56), ...PULSE.beat.map((p) => p[0])]
+  .map((x) => +x.toFixed(4)))].sort((a, b) => a - b);
+
+// ---------- L Lamp
+const LAMP = { hw: 7, rim: 8.25, sag: 4.75, bulb: 2.5, gap: 1.25, rays: [-.8, 0, .8], r0: 4.5, r1: 6.25, w: 1.5 };
+
+// ---------- M Sandglass
+const SAND = { hw: 5.5, y0: 2.5, y1: 15.5, neck: .5, level: 11.25, w: 1.5 };
 
 const GLYPHS = {
-  slash: {
-    key: 'G', name: 'Slash',
-    pitch: 'The SF Symbols idiom everyone already reads: an open eye when awake, the same eye struck through when resting. Nothing to learn, and the eye never changes size.',
-    states: 'Off: the outlined eye, pupil gone, struck top-left to bottom-right by a round-capped 1.5 pt slash with a 1 pt knockout either side, 15 × 13.5 pt. On: the same outline with a solid 6 pt pupil, 15 × 11 pt. The slash wipes off towards the top-left (and draws back on) as the pupil opens, its gap cut as it goes.',
+  pilot: {
+    key: 'J', name: 'Pilot',
+    pitch: 'A hardware standby light, the way Braun and the old PowerBooks did it. Resting, an open bezel with a pinpoint; held awake, the bezel closes and the lens lights up solid. Native-hardware calm, unmistakable at a glance.',
+    states: 'Off: a 1.5 pt ring, 13.5 pt across, open at 12 o\'clock by a round-ended 64° gap, round a 3 pt pinpoint. On: the ring closed round an 8 pt lit core, 1.25 pt clear of the bezel, 13.5 × 13.5 pt. The gap closes as the core blooms.',
     draw(t, ink) {
-      const s = 1 - ease(t), p = 3 * ease(clamp((t - .15) / .85));      // how much of the slash is drawn; the pupil
-      const eye = [outerAlmond(), reverse(innerAlmond())];
-      if (p > .05) eye.push(circle(9, 9, p));                            // off: no pupil, so no slivers of it either side of the cut
-      if (s < .002) return fillPath(eye, ink);
-      const r = Math.SQRT1_2, w = W / 2, g = w + 1;                      // slash half-width, knockout half-width (1 pt gap)
-      const P0 = [2.75, 2.75], P1 = [15.25, 15.25], tip = [lerp(P0[0], P1[0], s), lerp(P0[1], P1[1], s)];
-      const reach = r * (tip[0] + tip[1]) + w + 1;                       // the knockout ends 1 pt past the slash's cap
-      const sides = [[plane(r, -r, g)], [plane(-r, r, g)], [plane(-r, r, -g), plane(r, -r, -g), plane(r, r, reach)]];
-      const pieces = sides.flatMap((bs) => eye.map((c) => clipAll(c, bs)));
-      return fillPath([...pieces, reverse(stadium(P0, tip, w))], ink);
+      const { r, w, gap, dot, core } = PILOT, e = ease(t), g = gap * (1 - e) * Math.PI / 180;
+      const cs = g < .002 ? ring(9, 9, r, w) : [arcStroke([9, 9], r, -Math.PI / 2 + g / 2, TAU - g, w)];
+      return fillPath([...cs, circle(9, 9, lerp(dot, core, e))], ink);
     },
   },
-  hood: {
-    key: 'H', name: 'Hood',
-    pitch: 'A real eyelid. Awake, the iris sits tucked under both lids; at rest the upper lid comes down as one solid hood and leaves a calm crescent of a slit. The eye\'s silhouette never changes.',
-    states: 'Off: the solid upper lid closed down to a thin curved slit, over a 1.5 pt lower lid, 15 × 11 pt. On: the same outline open, with a large iris cut 1 pt clear of both lids, 15 × 11 pt. The lid edge travels down through the corners, swallowing the iris as it goes.',
+  pulse: {
+    key: 'K', name: 'Pulse',
+    pitch: 'At rest versus alive, in the same language as your telemetry: one slow, calm wave while the Mac may sleep; a crisp heartbeat when it\'s held awake. It sits next to a CPU graph as if it belonged there.',
+    states: 'Off: one slow sine wave, 1.5 pt stroke, 15.5 × 6 pt. On: a single ECG beat (flat, a 6 pt spike up, a 12 pt drop, back to flat), 15.5 × 13.5 pt, round joints. The wave tightens into the beat.',
     draw(t, ink) {
-      const sag = lerp(2.25, -HI, ease(t)), gap = 1;                      // lid edge: bowed down to a slit (off) → up at the inner outline (on)
-      const edge = arcThrough(9 - HWI, 9 + HWI, 9, sag), lower = arcThrough(9 - HWI, 9 + HWI, 9, HI);
-      const lid = [arcThrough(9 - HW, 9 + HW, 9, -H), L([9 + HW, 9], [9 + HWI, 9]), rev(edge), L([9 - HWI, 9], [9 - HW, 9])];
-      const base = [rev(arcThrough(9 - HW, 9 + HW, 9, H)), L([9 - HW, 9], [9 - HWI, 9]), lower, L([9 + HWI, 9], [9 + HW, 9])];
-      const belowEdge = edge.k === 'L' ? plane(0, 1, 9 + gap) : sag < 0 ? disc(edge.c[0], edge.c[1], edge.r - gap) : disc(edge.c[0], edge.c[1], edge.r + gap, false);
-      const iris = clipAll(circle(9, 9, 3.75), [belowEdge, disc(lower.c[0], lower.c[1], lower.r - gap)]);
-      return fillPath([lid, base, iris], ink);
+      const e = ease(t), pts = PULSE_XS.map((x) => [x, lerp(restAt(x), beatAt(x), e)]);
+      return fillPath(polyStroke(simplify(pts), PULSE.w), ink);
     },
   },
-  fill: {
-    key: 'I', name: 'Fill',
-    pitch: 'Figure and ground, like eye versus eye.fill: a quiet outline when resting, a solid eye with a bright iris ring when awake. The state is the weight, so it reads even in the corner of your eye.',
-    states: 'Off: a 1.5 pt outlined eye with a closed lid line curving through its corners, 15 × 11 pt. On: the solid eye with a 1.25 pt iris ring knocked out round a solid pupil, 15 × 11 pt. The outline floods solid, then the iris opens out of the middle.',
+  lamp: {
+    key: 'L', name: 'Lamp',
+    pitch: 'Leaving the light on. A Bauhaus pendant hanging from the top edge of the bar: shade and bulb alone while the Mac may sleep; three short rays under it when it\'s held awake.',
+    states: 'Off: a 1.5 pt cord, a 14 × 4.75 pt dome and a half-round bulb 1.25 pt under the rim, 14 × 11.75 pt, hung from the top. On: the same lamp with three 1.75 pt rays fanned under the bulb, 14 × 16.25 pt. The rays draw out of the bulb.',
     draw(t, ink) {
-      const a = ease(clamp(t / .5)), b = ease(clamp((t - .5) / .5)), k = 1 - a;
-      const cs = [outerAlmond()];
-      if (k > .005) cs.push(reverse(almond(9, 9, HWI * k, HI * k, HI * k)), band(9, 9, HWI * k, .5 * k, 2 * k));
-      if (b > .005) cs.push(circle(9, 9, 3.75 * b, -1), circle(9, 9, 2.5 * b));
+      const { hw, rim, sag, bulb, gap, rays, r0, r1, w } = LAMP, e = ease(t), b = rim + gap;
+      const cs = [[arcThrough(9 - hw, 9 + hw, rim, -sag), L([9 + hw, rim], [9 - hw, rim])],     // the shade
+        line([9, 1], [9, rim - sag + .5], w),                                                       // the cord
+        [L([9 - bulb, b], [9 + bulb, b]), A([9, b], bulb, 0, Math.PI)]];                            // the bulb
+      if (e > .01) for (const a of rays) {
+        const d = [Math.sin(-a), Math.cos(a)], r = lerp(r0, r1, e);
+        cs.push(line([9 + r0 * d[0], b + r0 * d[1]], [9 + r * d[0], b + r * d[1]], w));
+      }
       return fillPath(cs, ink);
+    },
+  },
+  sandglass: {
+    key: 'M', name: 'Sandglass',
+    pitch: 'Turn the glass over to keep time running. Sand settled at the bottom: the Mac may sleep. Flip it and the sand sits on top: awake. Later the sand could even drain to show the time left on a timed session.',
+    states: 'Off: a sandglass with 1.5 pt caps and walls, 15 × 14.5 pt, sand settled in the lower bulb. On: the same glass, the sand up top. Toggling flips the glass through 180°, shrinking a little mid-turn so it never leaves the box.',
+    draw(t, ink) {
+      const { hw, y0, y1, neck, level, w } = SAND, e = ease(t);
+      const cs = [line([9 - hw - 1.25, y0], [9 + hw + 1.25, y0], w), line([9 - hw - 1.25, y1], [9 + hw + 1.25, y1], w),
+        ...polyStroke([[9 - hw, y0], [9 - neck, 9], [9 - hw, y1]], w), ...polyStroke([[9 + hw, y0], [9 + neck, 9], [9 + hw, y1]], w),
+        clip(poly([[9, 9], [9 + hw, y1], [9 - hw, y1]]), plane(0, 1, level))];                    // sand, flush to the walls
+      return fillPath(turn(cs, Math.PI * e, 1 - .2 * Math.sin(Math.PI * e)), ink);
     },
   },
 };
@@ -315,6 +365,21 @@ const bar = (t, mode, { crop = false, live = false, open = false } = {}) => `
       <span class="item clock">Thu 11 Dec&nbsp;&nbsp;16:42</span>
     </div></div></div>`;
 
+// the user's kind of bar: F, Wi-Fi, a thin CPU box, two pill meters, stacked temperature / power, a solid battery pill,
+// Control Centre and the clock. Generic shapes only; the colours of the meters are the only colour on the page.
+const TELE = {
+  f: `<svg width="11" height="14" viewBox="0 0 11 14"><path d="M1.2 0h8.6a1.2 1.2 0 0 1 1.2 1.2v1.6a1.2 1.2 0 0 1-1.2 1.2H4.2v1.6h4.6a1.2 1.2 0 0 1 1.2 1.2v1.2a1.2 1.2 0 0 1-1.2 1.2H4.2v3.6A1.2 1.2 0 0 1 3 14H1.2A1.2 1.2 0 0 1 0 12.8V1.2A1.2 1.2 0 0 1 1.2 0z" fill="currentColor" fill-opacity=".92"/></svg>`,
+  cpu: `<svg width="76" height="18" viewBox="0 0 76 18"><rect x=".5" y=".5" width="75" height="17" rx="3.5" fill="none" stroke="currentColor" stroke-opacity=".9"/>${[2.2, 1.8, 1.5, 1.2, 1, .8].map((v, i) => `<rect x="${25 + i * 5.2}" y="${16.5 - v}" width="4.8" height="${v}" fill="#3b82f6"/>`).join('')}</svg>`,
+  pill: (stripes) => `<svg width="10" height="18" viewBox="0 0 10 18"><defs><clipPath id="pc${stripes.length}"><rect x="1" y="1" width="8" height="16" rx="2.6"/></clipPath></defs><g clip-path="url(#pc${stripes.length})">${stripes.map(([y, hgt, c]) => `<rect x="0" y="${17 - y - hgt}" width="10" height="${hgt}" fill="${c}"/>`).join('')}</g><rect x=".5" y=".5" width="9" height="17" rx="3" fill="none" stroke="currentColor" stroke-opacity=".9"/></svg>`,
+  battery: `<svg width="25" height="12" viewBox="0 0 25 12"><rect width="22.5" height="12" rx="5" fill="currentColor"/><text x="11.25" y="9.6" text-anchor="middle" font-size="10.5" font-weight="500" font-family="-apple-system, system-ui, sans-serif" fill="#0c1513">100</text><path d="M23.4 4.2a1.6 1.6 0 0 1 0 3.6z" fill="currentColor" fill-opacity=".5"/></svg>`,
+};
+const tele = (t, { live = false } = {}) => `
+  <div class="wall tele"><div class="tbar">
+    <span class="me"${live ? ' data-live role="button" tabindex="0" title="Click to toggle"' : ''}>${icon(current, t)}</span>
+    ${TELE.f}${SYS.wifi}${TELE.cpu}${TELE.pill([[0, 4.5, '#3b82f6'], [4.5, 2, '#f59e0b'], [6.5, 2, '#ef4444']])}${TELE.pill([[0, 1.5, '#67d4ee']])}
+    <span class="duo">36°<br>5.8W</span>${TELE.battery}${SYS.cc}<span class="clock">11 Dec&nbsp;&nbsp;17:04</span>
+  </div></div>`;
+
 const MODES = ['light', 'dark'], STATES = [['off', 0], ['on', 1]];
 const cap = (s) => s[0].toUpperCase() + s.slice(1);
 const gridTile = (t, mode, z, attr = '') => `<div class="tile ${mode}"><div class="gridded" style="--cell:${z}px"${attr}>${icon(current, t, 18 * z)}</div></div>`;
@@ -323,7 +388,7 @@ function render() {
   const g = GLYPHS[current];
   document.title = `${g.key} · ${g.name} — menu bar icon prototype`;
   app.innerHTML = `
-  <div class="eyebrow">Lar Awake · throwaway prototype · round 3 · ${KEYS.length} Eye variants</div>
+  <div class="eyebrow">Lar Awake · throwaway prototype · round 4 · ${KEYS.length} fresh concepts</div>
   <h1><span class="key">${g.key} ·</span> ${g.name}</h1>
   <p class="pitch">${g.pitch}</p>
   <p class="states">${g.states}</p>
@@ -335,6 +400,14 @@ function render() {
     <h2>Real size</h2>
     <p class="note">Next to battery, Wi-Fi, Control Centre and the clock (generic stand-ins). On a Retina screen this is exactly what the menu bar shows.</p>
     <div class="stack">${MODES.map(m => STATES.map(([s, t]) => `<figure>${bar(t, m)}<figcaption>${cap(m)} bar · ${s}</figcaption></figure>`).join('')).join('')}</div>
+  </section>
+
+  <section>
+    <h2>On a dense telemetry bar</h2>
+    <p class="note">Modelled on a real, busy-but-clean bar (CPU box, pill meters, stacked temperature and power, a solid battery pill),
+      drawn generically. The icon sits leftmost, where a newly launched menu extra lands. Real size, then 2×.</p>
+    <div class="stack">${STATES.map(([s, t]) => `<figure>${tele(t)}<figcaption>Telemetry bar · ${s}</figcaption></figure>`).join('')}</div>
+    <div class="stack" style="margin-top:14px">${STATES.map(([s, t]) => `<figure><div class="scrollx"><div class="zoom2" style="width:max-content">${tele(t)}</div></div><figcaption>Telemetry bar · ${s} · 2×</figcaption></figure>`).join('')}</div>
   </section>
 
   <section>
@@ -353,7 +426,7 @@ function render() {
   <section>
     <h2>Transition</h2>
     <p class="note">Click the icon in either bar (left-click toggles, per the spec), press <b>T</b>, or scrub. Slow-mo stretches 240 ms to 2.4 s.</p>
-    <div class="stack">${MODES.map(m => bar(0, m, { live: true })).join('')}</div>
+    <div class="stack">${MODES.map(m => bar(0, m, { live: true })).join('')}${tele(0, { live: true })}</div>
     <div class="controls">
       <button id="toggle">Toggle</button>
       <label><input type="checkbox" id="slow"> Slow-mo</label>
@@ -366,7 +439,7 @@ function render() {
   <section>
     <h2>Off / on balance</h2>
     <p class="note">Both states have to hold their own next to Wi-Fi and Battery. Measured from a 4× raster of each SVG: ink is the
-      area covered, the box is the bounding box of the ink, both in points. I · Fill is lighter when off on purpose: weight is its signal.</p>
+      area covered, the box is the bounding box of the ink, both in points. K · Pulse and L · Lamp are lighter when off on purpose: the extra ink is the signal.</p>
     <div class="row">${MODES.map(m => `<figure><div class="tile ${m}" style="grid-auto-flow:column;gap:18px">${icon(current, 0, 54)}${icon(current, 1, 54)}</div><figcaption>${cap(m)} · off | on, 3×</figcaption></figure>`).join('')}</div>
     <table class="measure" id="measure"><tr><th></th><th>Ink</th><th>Box</th></tr></table>
   </section>
@@ -383,7 +456,7 @@ function render() {
   </section>
 
   <section>
-    <h2>All round 3 variants</h2>
+    <h2>All round 4 variants</h2>
     <p class="note">For comparison only, at real size: off | on.</p>
     <div class="checks">${KEYS.map(k => MODES.map(m => `<figure><div class="tile ${m}">${icon(k, 0)}${icon(k, 1)}</div><figcaption>${GLYPHS[k].key} · ${GLYPHS[k].name} · ${m}</figcaption></figure>`).join('')).join('')}</div>
   </section>`;
