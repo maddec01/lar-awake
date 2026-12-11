@@ -134,6 +134,11 @@ echo "==> Updating bundle version metadata..."
 /usr/libexec/PlistBuddy -c "Set :CFBundleShortVersionString $VERSION" "$STAGE_APP/Contents/Info.plist"
 /usr/libexec/PlistBuddy -c "Set :CFBundleVersion $BUILD_NUMBER" "$STAGE_APP/Contents/Info.plist"
 
+# GitHub's "latest" URL excludes prereleases. Nightlies follow the rolling feed.
+if [[ "$VERSION" == *-nightly.* ]]; then
+  /usr/libexec/PlistBuddy -c "Set :SUFeedURL https://github.com/${GITHUB_REPO}/releases/download/nightly-feed/appcast.xml" "$STAGE_APP/Contents/Info.plist"
+fi
+
 if [[ "$UNSIGNED" -eq 0 ]]; then
   SPARKLE_PUBLIC_KEY="${SPARKLE_EDDSA_PUBLIC_KEY:-}"
   if [[ -z "$SPARKLE_PUBLIC_KEY" ]]; then

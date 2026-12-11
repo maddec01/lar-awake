@@ -55,10 +55,12 @@ jobs:
               run: swift test --package-path Packages/LarAwakeCore
 
             - name: Build universal unsigned app
-              run: bash scripts/build-release.sh --unsigned --output-dir release-assets
+              run: bash scripts/build-release.sh --unsigned --version 0.1.0-nightly.20260101.1 --output-dir release-assets
 
             - name: Verify app bundle contents
               run: |
+                  feed=$(plutil -extract SUFeedURL raw "release-assets/Lar Awake.app/Contents/Info.plist")
+                  test "$feed" = "https://github.com/maddec01/lar-awake/releases/download/nightly-feed/appcast.xml"
                   test -d "release-assets/Lar Awake.app/Contents/Frameworks/Sparkle.framework"
                   test -x "release-assets/Lar Awake.app/Contents/Library/HelperTools/works.lar.awake.helper"
                   test -f "release-assets/Lar Awake.app/Contents/Library/LaunchDaemons/works.lar.awake.helper.plist"

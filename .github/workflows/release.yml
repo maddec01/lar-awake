@@ -169,3 +169,22 @@ jobs:
                       release-assets/SHA256SUMS
                   fail_on_unmatched_files: true
                   token: ${{ github.token }}
+
+            - name: Refresh the Sparkle feed for nightly builds
+              if: ${{ !inputs.dry_run && inputs.channel == 'nightly' }}
+              env:
+                  GH_TOKEN: ${{ github.token }}
+                  RELEASE_SHA: ${{ needs.plan.outputs.sha }}
+              run: |
+                  if gh release view nightly-feed >/dev/null 2>&1; then
+                    gh release upload nightly-feed release-assets/appcast.xml --clobber
+                  else
+                    gh release create nightly-feed release-assets/appcast.xml \
+                      --target "$RELEASE_SHA" --prerelease --latest=false \
+                      --title "Nightly update feed" \
+                      --notes "Sparkle feed for nightly builds. Download the app from a versioned release."
+                  fi
+                  curl --fail --silent --show-error --location --retry 4 --retry-all-errors \
+                    "https://github.com/$GITHUB_REPOSITORY/releases/download/nightly-feed/appcast.xml" \
+                    --output "$RUNNER_TEMP/nightly-appcast.xml"
+                  cmp release-assets/appcast.xml "$RUNNER_TEMP/nightly-appcast.xml"

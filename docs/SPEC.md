@@ -7,20 +7,20 @@ background work while it's off, and as few dependencies as the features allow.
 
 - A template image (monochrome, adapts to light/dark menu bars and tinting), with distinct **on** and **off**
   states you can tell apart at a glance. Part of the Lar family (see `lar-brand/brand/SPEC.md`).
-- Three selectable monochrome vector styles in Settings (**Clamshell** default, **Ember**, and **Surge**),
-  all loaded from one place (`StatusIcon.swift`) so adding more styles later is trivial.
-- Left-click toggles awake on or off using the default duration. Right-click (or Option-click / Control-click)
-  opens the menu.
+- The Settings picker lists every `MenuBarIconStyle` by name with its off and on templates side by side,
+  in that order. It uses the same assets as the menu bar (`StatusIcon.swift`). New styles appear automatically
+  without widening the window. **Clamshell** is the default.
+- Clicking the icon opens the native menu without changing the current session.
 
 ## Menu
 
-- Status line: "Awake until 14:30", "Awake indefinitely" or "Off".
-- Turn on / Turn off.
-- Turn on for → presets (15 min, 30 min, 1 h, 2 h, 5 h, 1 day, Indefinitely) and **Custom…** (a small
+- A **Keep Awake** switch shows the current status and turns the session on or off. While off, the
+  subtitle shows the default duration the switch will use. While on, it shows the end time or "Awake indefinitely".
+- **Turn On For** (**Change Duration** while active) → presets (15 min, 30 min, 1 h, 2 h, 5 h, 1 day, Indefinitely) and **Custom…** (a small
   window: a number plus a minutes/hours/days unit).
-- Settings (in a compact native AppKit window): default duration (indefinitely, or N minutes/hours/days),
-  menu bar icon style (Clamshell, Ember, or Surge), keep awake with the lid closed, open at login, turn on
-  when the app opens, check for updates automatically.
+- Settings groups native AppKit controls into **Keep Awake** (default duration, custom duration fields and
+  lid-closed mode) and **General** (menu bar icon picker, open at login, turn on at launch and automatic
+  updates). The window fits the visible controls and helper approval instructions.
 - Check for Updates…, About, Quit.
 
 ## Behaviour
@@ -38,14 +38,16 @@ background work while it's off, and as few dependencies as the features allow.
   `willSleepNotification`; while awake holds the idle-sleep assertion, any sleep that happens is one the user
   asked for. Note: while lid-closed mode is actively engaged (`pmset disablesleep 1`), macOS itself disables
   Apple menu > Sleep at the `loginwindow` level until `disablesleep` is cleared, so turning Lar Awake off
-  (one left-click) immediately clears the flag and restores Apple menu > Sleep. If macOS still initiates sleep,
+  with the menu switch immediately clears the flag and restores Apple menu > Sleep. If macOS still initiates sleep,
   the `willSleepNotification` handler clears `disablesleep 0` synchronously and turns Lar Awake off.
 - **Timer:** a single one-shot timer to the end time, not a polling loop. It survives display sleep and
   doesn't drift.
 - **Open at login:** `SMAppService.mainApp`.
 - **Turn on when the app opens:** applies the default duration on launch.
 - **Updates:** Sparkle 2 with an EdDSA-signed appcast published by the release pipeline. It checks
-  automatically on a sensible interval, with a toggle and a manual "Check for Updates…".
+  automatically on a sensible interval, with a toggle and a manual "Check for Updates…". Stable builds
+  follow GitHub’s latest stable release. Nightlies follow the `nightly-feed` prerelease, refreshed after
+  each nightly is published.
 
 ## Lightness budget
 

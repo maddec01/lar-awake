@@ -13,4 +13,20 @@ enum StatusIcon {
         image.accessibilityDescription = active ? "Lar Awake On" : "Lar Awake Off"
         return image
     }
+
+    /// Compose the existing template assets at their menu bar size, off first.
+    static func preview(for style: MenuBarIconStyle) -> NSImage {
+        let off = image(active: false, style: style)
+        let on = image(active: true, style: style)
+        let gap: CGFloat = 6
+        let size = NSSize(width: off.size.width + gap + on.size.width, height: off.size.height)
+        let preview = NSImage(size: size, flipped: false) { _ in
+            off.draw(in: NSRect(origin: .zero, size: off.size))
+            on.draw(in: NSRect(origin: NSPoint(x: off.size.width + gap, y: 0), size: on.size))
+            return true
+        }
+        preview.isTemplate = true
+        preview.accessibilityDescription = "Off and on"
+        return preview
+    }
 }

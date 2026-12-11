@@ -14,15 +14,15 @@ final class SettingsWindowController: NSWindowController {
     private let customValueField = NSTextField()
     private let customStepper = NSStepper()
     private let customUnitPopup = NSPopUpButton()
-    private let iconStylePopup = NSPopUpButton()
+    private let iconStylePicker = NSPopUpButton()
 
-    private let lidClosedCheckbox = NSButton(checkboxWithTitle: "Keep awake with the lid closed", target: nil, action: nil)
+    private let lidClosedSwitch = NSSwitch()
     private let lidClosedNote = NSTextField(wrappingLabelWithString: "")
     private let openLoginItemsButton = NSButton(title: "Open System Settings…", target: nil, action: nil)
 
-    private let openAtLoginCheckbox = NSButton(checkboxWithTitle: "Open Lar Awake at login", target: nil, action: nil)
-    private let turnOnAtLaunchCheckbox = NSButton(checkboxWithTitle: "Turn on when Lar Awake opens", target: nil, action: nil)
-    private let autoUpdatesCheckbox = NSButton(checkboxWithTitle: "Check for updates automatically", target: nil, action: nil)
+    private let openAtLoginSwitch = NSSwitch()
+    private let turnOnAtLaunchSwitch = NSSwitch()
+    private let autoUpdatesSwitch = NSSwitch()
 
     private let durationChoices: [AwakeDuration?] = [
         .indefinite,
@@ -49,18 +49,18 @@ final class SettingsWindowController: NSWindowController {
         self.setAutomaticUpdates = setAutomaticUpdates
 
         let window = NSWindow(
-            contentRect: NSRect(x: 0, y: 0, width: 420, height: 340),
+            contentRect: NSRect(x: 0, y: 0, width: 440, height: 400),
             styleMask: [.titled, .closable],
             backing: .buffered,
             defer: false
         )
         window.title = "Lar Awake Settings"
         window.isReleasedWhenClosed = false
-        window.center()
 
         super.init(window: window)
         buildUI()
         syncFromState()
+        window.center()
     }
 
     @available(*, unavailable)
@@ -78,19 +78,11 @@ final class SettingsWindowController: NSWindowController {
     private func buildUI() {
         guard let contentView = window?.contentView else { return }
 
-        let durationLabel = NSTextField(labelWithString: "Default duration:")
-        durationLabel.font = .systemFont(ofSize: 13)
-
         for choice in durationChoices {
             defaultDurationPopup.addItem(withTitle: choice?.menuTitle ?? "Custom…")
         }
         defaultDurationPopup.target = self
         defaultDurationPopup.action = #selector(defaultDurationPopupChanged)
-
-        let durationHeaderRow = NSStackView(views: [durationLabel, defaultDurationPopup])
-        durationHeaderRow.orientation = .horizontal
-        durationHeaderRow.alignment = .centerY
-        durationHeaderRow.spacing = 10
 
         let formatter = NumberFormatter()
         formatter.numberStyle = .none
@@ -118,39 +110,34 @@ final class SettingsWindowController: NSWindowController {
         customUnitPopup.target = self
         customUnitPopup.action = #selector(customDefaultDurationChanged)
 
-        let customIndent = NSView()
-        customIndent.translatesAutoresizingMaskIntoConstraints = false
-        customIndent.widthAnchor.constraint(equalToConstant: 112).isActive = true
-
-        customDurationRow.setViews([customIndent, customValueField, customStepper, customUnitPopup], in: .leading)
-        customDurationRow.orientation = .horizontal
+        customValueField.setAccessibilityLabel("Duration")
+        customStepper.setAccessibilityLabel("Adjust duration")
+        customUnitPopup.setAccessibilityLabel("Duration unit")
+        let customInputs = NSStackView(views: [customValueField, customStepper, customUnitPopup])
+        customInputs.spacing = 6
         customDurationRow.alignment = .centerY
-        customDurationRow.spacing = 6
-
-        let iconLabel = NSTextField(labelWithString: "Menu bar icon:")
-        iconLabel.font = .systemFont(ofSize: 13)
+        customDurationRow.heightAnchor.constraint(equalToConstant: 36).isActive = true
+        customDurationRow.addArrangedSubview(NSView())
+        customDurationRow.addArrangedSubview(customInputs)
+        customInputs.setContentHuggingPriority(.required, for: .horizontal)
+        customDurationRow.edgeInsets = NSEdgeInsets(top: 0, left: 0, bottom: 10, right: 14)
 
         for style in MenuBarIconStyle.allCases {
-            iconStylePopup.addItem(withTitle: style.displayName)
-            if let item = iconStylePopup.lastItem {
-                item.image = StatusIcon.image(active: true, style: style)
-            }
+            iconStylePicker.addItem(withTitle: style.displayName)
+            iconStylePicker.lastItem?.image = StatusIcon.preview(for: style)
+            iconStylePicker.lastItem?.representedObject = style
         }
-        iconStylePopup.target = self
-        iconStylePopup.action = #selector(iconStyleChanged)
+        iconStylePicker.toolTip = "Each style shows the off icon followed by the on icon."
+        iconStylePicker.widthAnchor.constraint(lessThanOrEqualToConstant: 220).isActive = true
+        iconStylePicker.target = self
+        iconStylePicker.action = #selector(iconStyleChanged)
 
-        let iconRow = NSStackView(views: [iconLabel, iconStylePopup])
-        iconRow.orientation = .horizontal
-        iconRow.alignment = .centerY
-        iconRow.spacing = 10
-
-        lidClosedCheckbox.target = self
-        lidClosedCheckbox.action = #selector(lidClosedToggled)
+        lidClosedSwitch.target = self
+        lidClosedSwitch.action = #selector(lidClosedToggled)
 
         lidClosedNote.font = .systemFont(ofSize: 11)
         lidClosedNote.textColor = .secondaryLabelColor
-        lidClosedNote.maximumNumberOfLines = 3
-        lidClosedNote.preferredMaxLayoutWidth = 356
+        lidClosedNote.preferredMaxLayoutWidth = 354
 
         openLoginItemsButton.bezelStyle = .rounded
         openLoginItemsButton.controlSize = .small
@@ -161,44 +148,102 @@ final class SettingsWindowController: NSWindowController {
         lidNoteStack.orientation = .vertical
         lidNoteStack.alignment = .leading
         lidNoteStack.spacing = 6
-        lidNoteStack.edgeInsets = NSEdgeInsets(top: 0, left: 20, bottom: 0, right: 0)
+        lidNoteStack.edgeInsets = NSEdgeInsets(top: 0, left: 14, bottom: 12, right: 14)
 
-        let separator1 = NSBox()
-        separator1.boxType = .separator
+        openAtLoginSwitch.target = self
+        openAtLoginSwitch.action = #selector(openAtLoginToggled)
 
-        openAtLoginCheckbox.target = self
-        openAtLoginCheckbox.action = #selector(openAtLoginToggled)
+        turnOnAtLaunchSwitch.target = self
+        turnOnAtLaunchSwitch.action = #selector(turnOnAtLaunchToggled)
 
-        turnOnAtLaunchCheckbox.target = self
-        turnOnAtLaunchCheckbox.action = #selector(turnOnAtLaunchToggled)
+        autoUpdatesSwitch.target = self
+        autoUpdatesSwitch.action = #selector(autoUpdatesToggled)
 
-        autoUpdatesCheckbox.target = self
-        autoUpdatesCheckbox.action = #selector(autoUpdatesToggled)
-
-        let stack = NSStackView(views: [
-            durationHeaderRow,
-            customDurationRow,
-            iconRow,
-            separator1,
-            lidClosedCheckbox,
-            lidNoteStack,
-            openAtLoginCheckbox,
-            turnOnAtLaunchCheckbox,
-            autoUpdatesCheckbox,
-        ])
+        let stack = NSStackView()
         stack.orientation = .vertical
         stack.alignment = .leading
-        stack.spacing = 10
+        stack.spacing = 18
         stack.translatesAutoresizingMaskIntoConstraints = false
-
         contentView.addSubview(stack)
+
+        let awake = group("Keep Awake", [
+            row("Default duration", defaultDurationPopup),
+            customDurationRow,
+            separator(),
+            row("Keep awake with the lid closed", lidClosedSwitch),
+            lidNoteStack,
+        ])
+        let general = group("General", [
+            row("Menu bar icon", iconStylePicker),
+            separator(),
+            row("Open at login", openAtLoginSwitch),
+            separator(),
+            row("Turn on when Lar Awake opens", turnOnAtLaunchSwitch),
+            separator(),
+            row("Check for updates automatically", autoUpdatesSwitch),
+        ])
+        for section in [awake, general] {
+            stack.addArrangedSubview(section)
+            section.widthAnchor.constraint(equalTo: stack.widthAnchor).isActive = true
+        }
         NSLayoutConstraint.activate([
-            stack.topAnchor.constraint(equalTo: contentView.topAnchor, constant: 20),
+            stack.topAnchor.constraint(equalTo: contentView.topAnchor, constant: 16),
             stack.leadingAnchor.constraint(equalTo: contentView.leadingAnchor, constant: 20),
             stack.trailingAnchor.constraint(equalTo: contentView.trailingAnchor, constant: -20),
-            stack.bottomAnchor.constraint(lessThanOrEqualTo: contentView.bottomAnchor, constant: -20),
-            separator1.widthAnchor.constraint(equalTo: stack.widthAnchor),
+            stack.bottomAnchor.constraint(equalTo: contentView.bottomAnchor, constant: -20),
+            stack.widthAnchor.constraint(equalToConstant: 400),
         ])
+    }
+
+    private func row(_ title: String, _ control: NSControl) -> NSView {
+        control.setAccessibilityLabel(title)
+        control.setContentHuggingPriority(.required, for: .horizontal)
+        let row = NSStackView(views: [NSTextField(labelWithString: title), NSView(), control])
+        row.alignment = .centerY
+        row.edgeInsets = NSEdgeInsets(top: 0, left: 14, bottom: 0, right: 14)
+        row.heightAnchor.constraint(equalToConstant: 44).isActive = true
+        return row
+    }
+
+    private func separator() -> NSBox {
+        let line = NSBox()
+        line.boxType = .separator
+        return line
+    }
+
+    private func group(_ title: String, _ rows: [NSView]) -> NSView {
+        let heading = NSTextField(labelWithString: title)
+        heading.font = .systemFont(ofSize: 13, weight: .semibold)
+        let box = NSBox()
+        box.boxType = .custom
+        box.titlePosition = .noTitle
+        box.cornerRadius = 12
+        box.borderColor = .separatorColor
+        box.borderWidth = 1
+        box.fillColor = .quaternarySystemFill
+        box.contentViewMargins = .zero
+        let body = NSStackView(views: rows)
+        body.orientation = .vertical
+        body.alignment = .leading
+        body.spacing = 0
+        let content = box.contentView!
+        content.addSubview(body)
+        body.translatesAutoresizingMaskIntoConstraints = false
+        NSLayoutConstraint.activate([
+            body.topAnchor.constraint(equalTo: content.topAnchor),
+            body.bottomAnchor.constraint(equalTo: content.bottomAnchor),
+            body.leadingAnchor.constraint(equalTo: content.leadingAnchor),
+            body.trailingAnchor.constraint(equalTo: content.trailingAnchor),
+        ])
+        for row in rows {
+            row.widthAnchor.constraint(equalTo: body.widthAnchor).isActive = true
+        }
+        let section = NSStackView(views: [heading, box])
+        section.orientation = .vertical
+        section.alignment = .leading
+        section.spacing = 8
+        box.widthAnchor.constraint(equalTo: section.widthAnchor).isActive = true
+        return section
     }
 
     func syncFromState() {
@@ -219,16 +264,23 @@ final class SettingsWindowController: NSWindowController {
             }
         }
 
-        if let iconIndex = MenuBarIconStyle.allCases.firstIndex(of: settings.menuBarIconStyle) {
-            iconStylePopup.selectItem(at: iconIndex)
-        }
+        iconStylePicker.selectItem(withTitle: settings.menuBarIconStyle.displayName)
 
-        lidClosedCheckbox.state = settings.keepAwakeWithLidClosed ? .on : .off
+        lidClosedSwitch.state = settings.keepAwakeWithLidClosed ? .on : .off
         updateLidClosedStatusNote(errorMessage: nil)
 
-        openAtLoginCheckbox.state = isLoginItemEnabled() ? .on : .off
-        turnOnAtLaunchCheckbox.state = settings.turnOnAtLaunch ? .on : .off
-        autoUpdatesCheckbox.state = settings.automaticallyChecksForUpdates ? .on : .off
+        openAtLoginSwitch.state = isLoginItemEnabled() ? .on : .off
+        turnOnAtLaunchSwitch.state = settings.turnOnAtLaunch ? .on : .off
+        autoUpdatesSwitch.state = settings.automaticallyChecksForUpdates ? .on : .off
+        fitWindow()
+    }
+
+    private func fitWindow() {
+        guard let window, let content = window.contentView else { return }
+        content.layoutSubtreeIfNeeded()
+        let top = window.frame.maxY
+        window.setContentSize(content.fittingSize)
+        window.setFrameTopLeftPoint(NSPoint(x: window.frame.minX, y: top))
     }
 
     private func updateLidClosedStatusNote(errorMessage: String?) {
@@ -242,7 +294,7 @@ final class SettingsWindowController: NSWindowController {
         }
 
         if !enabled {
-            lidClosedNote.stringValue = "Uses a minimal privileged helper (one-time admin approval in System Settings). Clears automatically when Lar Awake turns off or quits."
+            lidClosedNote.stringValue = "Requires one-time administrator approval. Sleep resumes when you turn Lar Awake off or quit."
             openLoginItemsButton.isHidden = true
             return
         }
@@ -255,7 +307,7 @@ final class SettingsWindowController: NSWindowController {
             lidClosedNote.stringValue = "Approval required: allow Lar Awake in System Settings → General → Login Items & Extensions."
             openLoginItemsButton.isHidden = false
         case .notRegistered, .notFound:
-            lidClosedNote.stringValue = "Helper is not yet registered. Re-toggle to register (requires a signed build)."
+            lidClosedNote.stringValue = "Turn this setting off and on to register the helper. A signed build is required."
             openLoginItemsButton.isHidden = true
         @unknown default:
             lidClosedNote.stringValue = ""
@@ -266,6 +318,7 @@ final class SettingsWindowController: NSWindowController {
     // MARK: - Actions
 
     @objc private func defaultDurationPopupChanged() {
+        defer { fitWindow() }
         let index = defaultDurationPopup.indexOfSelectedItem
         guard index >= 0 && index < durationChoices.count else { return }
 
@@ -309,15 +362,14 @@ final class SettingsWindowController: NSWindowController {
     }
 
     @objc private func iconStyleChanged() {
-        let index = iconStylePopup.indexOfSelectedItem
-        guard index >= 0 && index < MenuBarIconStyle.allCases.count else { return }
+        guard let style = iconStylePicker.selectedItem?.representedObject as? MenuBarIconStyle else { return }
         var updated = controller.settings
-        updated.menuBarIconStyle = MenuBarIconStyle.allCases[index]
+        updated.menuBarIconStyle = style
         controller.updateSettings(updated)
     }
 
     @objc private func lidClosedToggled() {
-        let wantsLidClosed = lidClosedCheckbox.state == .on
+        let wantsLidClosed = lidClosedSwitch.state == .on
         var updated = controller.settings
         var errorMessage: String?
 
@@ -329,7 +381,7 @@ final class SettingsWindowController: NSWindowController {
                 updated.keepAwakeWithLidClosed = true
             case let .failure(error):
                 updated.keepAwakeWithLidClosed = false
-                lidClosedCheckbox.state = .off
+                lidClosedSwitch.state = .off
                 errorMessage = error.localizedDescription
             }
         } else {
@@ -338,6 +390,7 @@ final class SettingsWindowController: NSWindowController {
 
         controller.updateSettings(updated)
         updateLidClosedStatusNote(errorMessage: errorMessage)
+        fitWindow()
     }
 
     @objc private func openLoginItemsClicked() {
@@ -345,21 +398,21 @@ final class SettingsWindowController: NSWindowController {
     }
 
     @objc private func openAtLoginToggled() {
-        let wantsEnabled = openAtLoginCheckbox.state == .on
+        let wantsEnabled = openAtLoginSwitch.state == .on
         if let error = setLoginItemEnabled(wantsEnabled) {
-            openAtLoginCheckbox.state = isLoginItemEnabled() ? .on : .off
+            openAtLoginSwitch.state = isLoginItemEnabled() ? .on : .off
             presentErrorAlert(title: "Could not update Open at Login", message: error.localizedDescription)
         }
     }
 
     @objc private func turnOnAtLaunchToggled() {
         var updated = controller.settings
-        updated.turnOnAtLaunch = turnOnAtLaunchCheckbox.state == .on
+        updated.turnOnAtLaunch = turnOnAtLaunchSwitch.state == .on
         controller.updateSettings(updated)
     }
 
     @objc private func autoUpdatesToggled() {
-        let enabled = autoUpdatesCheckbox.state == .on
+        let enabled = autoUpdatesSwitch.state == .on
         var updated = controller.settings
         updated.automaticallyChecksForUpdates = enabled
         controller.updateSettings(updated)
