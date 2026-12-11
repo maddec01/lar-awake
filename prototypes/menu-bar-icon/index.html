@@ -6,8 +6,9 @@
 <title>Menu bar icon prototype</title>
 <!--
   THROWAWAY PROTOTYPE. Not app code; Build implements the picked variant properly.
-  Plan: "What should the Lar Awake menu bar icon look like, on and off?" 3 variants (A Mark, B Lid, C Switch),
-  standalone page (no host page exists yet), ?variant=mark|lid|switch (or a|b|c), ←/→ to cycle.
+  Plan: "What should the Lar Awake menu bar icon look like, on and off?" Round 2: 3 variants (D Eye, E Phase, F Horizon),
+  standalone page (no host page exists yet), ?variant=eye|phase|horizon (or d|e|f), ←/→ to cycle.
+  Round 1 (A Mark, B Lid, C Switch) is in git history: Mark and Switch were rejected, the Lid's eye direction carried on as D.
   The geometry lives in the "glyphs" script below; `node prototypes/menu-bar-icon/export.mjs` writes svg/<variant>-{on,off}.svg from it.
 -->
 <style>
@@ -83,6 +84,9 @@
   .checks .tile { padding: 12px; gap: 6px; grid-auto-flow: column; justify-content: center; }
   .checks .wide { grid-column: span 2; }
   @media (max-width: 520px) { .checks .wide { grid-column: auto; overflow: hidden; } }
+  .measure { margin-top: 12px; border-collapse: collapse; font-variant-numeric: tabular-nums; font-size: 12.5px; }
+  .measure th, .measure td { text-align: left; padding: 3px 18px 3px 0; border-bottom: 1px solid var(--line); }
+  .measure th { color: var(--muted); font-weight: 500; }
   .squint svg { filter: blur(1.2px); }
   .faint svg { opacity: .35; }
 
@@ -107,66 +111,75 @@
 
 <script id="glyphs">
 // Every glyph lives in an 18 × 18 pt box. draw(t, ink): t = 0 is off, 1 is on, in between is the transition.
-// Brand (lar-brand tools/build.mjs): flat ends, outer L corner = CORNER × bar, block corners = BLOCK_R × side.
-// Straight edges sit on whole points (crisp at 1× and 2×); the Lid's pupil sits on the half-point grid (crisp at 2×).
-const CORNER = 3 / 27.52, BLOCK_R = .14;
+// Round 2 rule: off and on share one envelope (same height, same width) and roughly the same ink, so neither state
+// looks smaller or fainter than the other. One stroke weight (1.5 pt) everywhere; straight edges on the half-point grid.
 const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
 const lerp = (a, b, t) => a + (b - a) * t;
 const ease = (t) => t < .5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2;
 const n = (x) => +(+x).toFixed(3);
-const rr = (x, y, w, h, r) => { r = n(Math.max(0, Math.min(r, w / 2, h / 2)));
-  if (!r) return `M${n(x)} ${n(y)}H${n(x + w)}V${n(y + h)}H${n(x)}z`;
-  return `M${n(x + r)} ${n(y)}H${n(x + w - r)}a${r} ${r} 0 0 1 ${r} ${r}V${n(y + h - r)}a${r} ${r} 0 0 1 ${-r} ${r}H${n(x + r)}a${r} ${r} 0 0 1 ${-r} ${-r}V${n(y + r)}a${r} ${r} 0 0 1 ${r} ${-r}z`; };
+const SW = 1.5;
+const stroke = (ink, cap = 'butt') => `fill="none" stroke="${ink}" stroke-width="${SW}" stroke-linecap="${cap}"`;
+const circle = (cx, cy, r) => `M${n(cx - r)} ${n(cy)}a${n(r)} ${n(r)} 0 1 0 ${n(2 * r)} 0a${n(r)} ${n(r)} 0 1 0 ${n(-2 * r)} 0z`;
+// a disc (cx, cy, R) with a shadow disc (sx, sy, r) taken out of it, as one plain path (no masks: safe for NSImage)
+function crescent(cx, cy, R, sx, sy, r) {
+  const dx = sx - cx, dy = sy - cy, d = Math.hypot(dx, dy);
+  if (d >= R + r - 1e-3) return circle(cx, cy, R);
+  const ux = dx / d, uy = dy / d, a = (R * R - r * r + d * d) / (2 * d), h = Math.sqrt(Math.max(0, R * R - a * a));
+  const P = [cx + a * ux - h * uy, cy + a * uy + h * ux], M = [cx + a * ux + h * uy, cy + a * uy - h * ux];
+  return `M${n(P[0])} ${n(P[1])}A${n(R)} ${n(R)} 0 ${a > 0 ? 1 : 0} 1 ${n(M[0])} ${n(M[1])}A${n(r)} ${n(r)} 0 ${a > d ? 1 : 0} 0 ${n(P[0])} ${n(P[1])}z`;
+}
+// the part of a disc above the line y = cut
+function above(cx, cy, r, cut) {
+  if (cy + r <= cut) return circle(cx, cy, r);
+  if (cy - r >= cut) return '';
+  const w = Math.sqrt(r * r - (cut - cy) ** 2);
+  return `M${n(cx - w)} ${n(cut)}A${n(r)} ${n(r)} 0 ${cy < cut ? 1 : 0} 1 ${n(cx + w)} ${n(cut)}z`;
+}
+const rays = (ink, cx, cy, r0, len, degs, cap) => len < .05 ? '' : degs.map((deg) => {
+  const a = deg * Math.PI / 180, c = Math.cos(a), s = Math.sin(a);
+  return `<path d="M${n(cx + r0 * c)} ${n(cy + r0 * s)}L${n(cx + (r0 + len) * c)} ${n(cy + (r0 + len) * s)}" ${stroke(ink, cap)}/>`;
+}).join('');
 
 const GLYPHS = {
-  mark: {
-    key: 'A', name: 'Mark',
-    pitch: 'The Lar mark is the icon: its block lights up (fills) while the Mac is kept awake.',
-    states: 'Off: solid L, outlined block. On: the whole mark, solid. The block fills from its edges inwards.',
+  eye: {
+    key: 'D', name: 'Eye',
+    pitch: 'Round 1\'s eye, rebuilt so resting and awake are the same size: the upper lid never moves, so the closed eye keeps the open eye\'s full silhouette.',
+    states: 'Off: the full-height upper lid over a shut lid line with three flat-ended lashes, 16 × 12 pt. On: the same lid over an open almond with a round pupil, 16 × 12 pt. The lid line drops, the lashes tuck away and the pupil opens.',
     draw(t, ink) {
-      // the build.mjs glyph geometry (bar 19 %, block 62 % of the box) on a 16 pt box at (1, 1): bar 3, block 10, 3 pt gaps
-      const c = n(CORNER * 3);
-      const L = `M1 1H4V14H17V17H${n(1 + c)}a${c} ${c} 0 0 1 ${-c} ${-c}z`;
-      let block = rr(7, 1, 10, 10, BLOCK_R * 10);
-      const h = 6 * (1 - t);   // a 2 pt outline when off; the hole closes as it turns on
-      if (h > .01) block += rr(12 - h / 2, 6 - h / 2, h, h, 0);
-      return `<path d="${L}" fill="${ink}"/><path d="${block}" fill="${ink}" fill-rule="evenodd"/>`;
-    },
-  },
-  lid: {
-    key: 'B', name: 'Lid',
-    pitch: 'An eye drawn in the mark\'s language: shut with flat-ended lashes when off, wide open around a block pupil when on.',
-    states: 'Off: a closed lid with three lashes. On: an open almond with the brand block as its pupil. The lid lifts and the pupil grows.',
-    draw(t, ink) {
-      const y = 9, x0 = 1.5, x1 = 16.5, sw = 1.5;
-      const top = lerp(11.5, 4, t), bot = lerp(11.5, 14, t);          // lid peaks; equal = shut
-      const cT = 2 * top - y, cB = 2 * bot - y;                          // quadratic control points
-      const s = `fill="none" stroke="${ink}" stroke-width="${sw}"`;
-      let out = `<path d="M${x0} ${y}Q9 ${n(cT)} ${x1} ${y}Q9 ${n(cB)} ${x0} ${y}z" ${s} stroke-linejoin="bevel"/>`;
-      const p = clamp(bot - top - sw - 3.5, 0, 5);                        // pupil: the brand block, 5 pt
-      if (p > .05) out += `<path d="${rr(9 - p / 2, (top + bot) / 2 - p / 2, p, p, BLOCK_R * p)}" fill="${ink}"/>`;
-      const len = 3.25 * clamp(1 - 2 * t);                                // lashes, flat ends
+      const y = 9, x0 = 1.5, x1 = 16.5, top = -1.5;                     // upper lid: peak 3.75, fixed in both states
+      const lid = lerp(16, 19.5, ease(t));                               // lower curve: shut lid line (12.5) → lower lid (14.25)
+      let out = `<path d="M${x0} ${y}Q9 ${top} ${x1} ${y}Q9 ${n(lid)} ${x0} ${y}z" ${stroke(ink)} stroke-linejoin="round"/>`;
+      const p = 3.25 * ease(clamp((t - .3) / .7));                       // pupil
+      if (p > .05) out += `<path d="${circle(9, 9, p)}" fill="${ink}"/>`;
+      const len = 2.5 * clamp(1 - 2 * t);                                 // lashes: flat ends, normal to the lid line
       if (len > .05) for (const u of [.25, .5, .75]) {
-        const px = x0 + 15 * u, py = (1 - u) ** 2 * y + 2 * u * (1 - u) * cB + u * u * y;
-        const dy = 2 * (cB - y) * (1 - 2 * u); let nx = -dy * 1.8, ny = 15; const m = Math.hypot(nx, ny); nx /= m; ny /= m;
-        out += `<path d="M${n(px)} ${n(py)}l${n(nx * len)} ${n(ny * len)}" ${s} stroke-linecap="butt"/>`;
+        const px = x0 + 15 * u, py = (1 - u) ** 2 * y + 2 * u * (1 - u) * lid + u * u * y;
+        let vx = -2 * (lid - y) * (1 - 2 * u), vy = 15; const m = Math.hypot(vx, vy);
+        out += `<path d="M${n(px)} ${n(py)}l${n(vx / m * len)} ${n(vy / m * len)}" ${stroke(ink)}/>`;
       }
-      const dy = n(-2.5 * (1 - t));
-      return dy ? `<g transform="translate(0 ${dy})">${out}</g>` : out;   // shut, the lid sits lower: lift it to stay centred
+      return out;
     },
   },
-  switch: {
-    key: 'C', name: 'Switch',
-    pitch: 'A toggle made of brand blocks: an outlined track with the knob left when off, a solid track with the knob punched out on the right when on.',
-    states: 'Off: 1 pt track outline (like the battery next to it), solid knob left. On: solid track, knob cut out right. The knob slides, then the track closes in around it.',
+  phase: {
+    key: 'E', name: 'Phase',
+    pitch: 'One orb that goes from night to day: a crescent moon at rest, a radiant sun when awake. The most widely understood sleep/wake pair there is, drawn in SF Symbols\' own idiom.',
+    states: 'Off: a solid crescent moon, 14 pt. On: a solid sun core with eight round-capped rays, 17.5 pt. The shadow slides off the moon, the full disc condenses into the core and the rays grow out.',
     draw(t, ink) {
-      const s1 = ease(clamp(t / .55)), s2 = ease(clamp((t - .45) / .55));
-      let d = rr(1, 4, 16, 10, BLOCK_R * 10);
-      // the hollow (1 pt in from the track) closes onto the knob's on-position centre
-      const hw = lerp(14, 0, s2), hh = lerp(8, 0, s2);
-      if (hw > .01) d += rr(lerp(2, 12, s2), lerp(5, 9, s2), hw, hh, .4 * (1 - s2));
-      d += rr(lerp(3, 9, s1), 6, 6, 6, BLOCK_R * 6);   // even-odd: solid inside the hollow, a hole inside the solid
-      return `<path d="${d}" fill="${ink}" fill-rule="evenodd"/>`;
+      const a = ease(clamp(t / .55)), b = ease(clamp((t - .3) / .45)), c = ease(clamp((t - .55) / .45));
+      const R = lerp(7, 3.75, b), off = lerp(3.5, 10, a);                // shadow leaves along the up-right diagonal
+      return `<path d="${crescent(9, 9, R, 9 + off, 9 - off, 5.5)}" fill="${ink}"/>` +
+        rays(ink, 9, 9, 6, 2 * c, [0, 45, 90, 135, 180, 225, 270, 315], 'round');   // rays only once the core is small
+    },
+  },
+  horizon: {
+    key: 'F', name: 'Horizon',
+    pitch: 'A landscape instead of an object: the sun sits sunk on a flat horizon when off and rises clear of it, rays out, when awake. Flat ends and a hard baseline nod to Lar\'s geometry.',
+    states: 'Off: a wide half-sun resting on the horizon, 16 × 9.5 pt. On: the full sun risen above it with five flat-ended rays, 16 × 14 pt. The sun lifts out of the horizon, tightens into a disc and throws its rays.',
+    draw(t, ink) {
+      const a = ease(clamp(t / .7)), b = ease(clamp((t - .45) / .55));
+      const r = lerp(6.5, 3.5, a), cy = lerp(13, 9.25, a);               // below y = 13 the sun is "set" (1 pt clear of the bar)
+      return `<path d="M1 14H17V15.5H1z" fill="${ink}"/><path d="${above(9, cy, r, 13)}" fill="${ink}"/>` +
+        rays(ink, 9, 9.25, 5.25, 2 * b, [180, 225, 270, 315, 0], 'butt');
     },
   },
 };
@@ -208,7 +221,7 @@ function render() {
   const g = GLYPHS[current];
   document.title = `${g.key} · ${g.name} — menu bar icon prototype`;
   app.innerHTML = `
-  <div class="eyebrow">Lar Awake · throwaway prototype · ${KEYS.length} variants</div>
+  <div class="eyebrow">Lar Awake · throwaway prototype · round 2 · ${KEYS.length} variants</div>
   <h1><span class="key">${g.key} ·</span> ${g.name}</h1>
   <p class="pitch">${g.pitch}</p>
   <p class="states">${g.states}</p>
@@ -249,6 +262,14 @@ function render() {
   </section>
 
   <section>
+    <h2>Off / on balance</h2>
+    <p class="note">Round 2's bar: neither state may look smaller or fainter. Measured from a 4× raster of each SVG: ink is the
+      area covered, the box is the bounding box of the ink, both in points.</p>
+    <div class="row">${MODES.map(m => `<figure><div class="tile ${m}" style="grid-auto-flow:column;gap:18px">${icon(current, 0, 54)}${icon(current, 1, 54)}</div><figcaption>${cap(m)} · off | on, 3×</figcaption></figure>`).join('')}</div>
+    <table class="measure" id="measure"><tr><th></th><th>Ink</th><th>Box</th></tr></table>
+  </section>
+
+  <section>
     <h2>Template-image checks</h2>
     <p class="note">The same ink everywhere; the state has to survive each of these.</p>
     <div class="checks">
@@ -257,11 +278,39 @@ function render() {
       ${MODES.map(m => `<figure><div class="tile ${m} faint">${icon(current, 0, 36)}${icon(current, 1, 36)}</div><figcaption>${cap(m)} · 35 % ink (low contrast)</figcaption></figure>`).join('')}
       ${MODES.map(m => `<figure class="wide">${bar(1, m, { crop: true, open: true })}<figcaption>${cap(m)} · on, menu open</figcaption></figure>`).join('')}
     </div>
+  </section>
+
+  <section>
+    <h2>All round 2 variants</h2>
+    <p class="note">For comparison only, at real size: off | on.</p>
+    <div class="checks">${KEYS.map(k => MODES.map(m => `<figure><div class="tile ${m}">${icon(k, 0)}${icon(k, 1)}</div><figcaption>${GLYPHS[k].key} · ${GLYPHS[k].name} · ${m}</figcaption></figure>`).join('')).join('')}</div>
   </section>`;
 
   document.getElementById('cur').innerHTML = `${g.key}<small>${g.name}</small>`;
   rasters();
+  measure();
   wireTransition();
+}
+
+// ink area and bounding box of each state, from a 4× raster
+async function measure() {
+  const k = 4, px = 18 * k, rows = [];
+  for (const [s, t] of STATES) {
+    const img = new Image();
+    img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="${px}" height="${px}" viewBox="0 0 18 18">${GLYPHS[current].draw(t, '#000')}</svg>`);
+    await img.decode();
+    const c = document.createElement('canvas'); c.width = c.height = px;
+    const ctx = c.getContext('2d'); ctx.drawImage(img, 0, 0);
+    const d = ctx.getImageData(0, 0, px, px).data;
+    let ink = 0, x0 = px, y0 = px, x1 = -1, y1 = -1;
+    for (let i = 0; i < px * px; i++) { const a = d[i * 4 + 3]; if (!a) continue; ink += a / 255;
+      if (a > 64) { const x = i % px, y = (i / px) | 0; x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); } }
+    rows.push({ s, ink: ink / k / k, w: (x1 - x0 + 1) / k, h: (y1 - y0 + 1) / k });
+  }
+  const r = rows[0].ink / rows[1].ink;
+  const el = document.getElementById('measure'); if (!el) return;
+  el.innerHTML = `<tr><th></th><th>Ink</th><th>Box</th></tr>` + rows.map(o => `<tr><td>${o.s}</td><td>${o.ink.toFixed(0)} pt²</td><td>${o.w} × ${o.h} pt</td></tr>`).join('') +
+    `<tr><td>off ÷ on</td><td>${(r * 100).toFixed(0)} %</td><td>${(rows[0].h / rows[1].h * 100).toFixed(0)} % height</td></tr>`;
 }
 
 async function rasters() {
