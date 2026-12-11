@@ -63,7 +63,8 @@ trap cleanup EXIT
 derive_sparkle_public_key() {
   # Derives the base64 32-byte Ed25519 public key from Sparkle's exported private key
   # (supports both 32-byte seed and 64/96-byte legacy Sparkle key formats).
-  swift - <<'SWIFT'
+  local script_file="$WORK_DIR/derive-sparkle-key.swift"
+  cat > "$script_file" <<'SWIFT'
 import CryptoKit
 import Foundation
 
@@ -85,6 +86,7 @@ if decoded.count == 32 {
     exit(1)
 }
 SWIFT
+  swift "$script_file"
 }
 
 if [[ "$UNSIGNED" -eq 0 ]]; then
@@ -148,6 +150,8 @@ if [[ "$UNSIGNED" -eq 0 ]]; then
   security create-keychain -p "$KEYCHAIN_PASS" "$KEYCHAIN_PATH"
   security set-keychain-settings -lut 21600 "$KEYCHAIN_PATH"
   security unlock-keychain -p "$KEYCHAIN_PASS" "$KEYCHAIN_PATH"
+  curl -fsSL "https://www.apple.com/certificateauthority/DeveloperIDG2CA.cer" -o "$WORK_DIR/DeveloperIDG2CA.cer"
+  security import "$WORK_DIR/DeveloperIDG2CA.cer" -k "$KEYCHAIN_PATH" -T /usr/bin/codesign >/dev/null
   security import "$P12_FILE" -k "$KEYCHAIN_PATH" -P "$CSC_KEY_PASSWORD" -T /usr/bin/codesign -T /usr/bin/security
   security set-key-partition-list -S apple-tool:,apple:,codesign: -s -k "$KEYCHAIN_PASS" "$KEYCHAIN_PATH" >/dev/null
   # Prepend temporary keychain while keeping existing search list intact.
