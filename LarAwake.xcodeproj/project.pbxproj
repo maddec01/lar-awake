@@ -1,0 +1,448 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 56;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		A10000010000000000000001 /* main.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000010000000000000001 /* main.swift */; };
+		A10000020000000000000001 /* AppDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000020000000000000001 /* AppDelegate.swift */; };
+		A10000030000000000000001 /* StatusIcon.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000030000000000000001 /* StatusIcon.swift */; };
+		A10000040000000000000001 /* StatusBarController.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000040000000000000001 /* StatusBarController.swift */; };
+		A10000050000000000000001 /* PowerAssertionManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000050000000000000001 /* PowerAssertionManager.swift */; };
+		A10000060000000000000001 /* WallTimerScheduler.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000060000000000000001 /* WallTimerScheduler.swift */; };
+		A10000070000000000000001 /* LidSleepClient.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000070000000000000001 /* LidSleepClient.swift */; };
+		A10000080000000000000001 /* CustomDurationWindowController.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000080000000000000001 /* CustomDurationWindowController.swift */; };
+		A10000090000000000000001 /* SettingsWindowController.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000090000000000000001 /* SettingsWindowController.swift */; };
+		A10000100000000000000001 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = A20000100000000000000001 /* Assets.xcassets */; };
+		A10000110000000000000001 /* LarAwakeCore in Frameworks */ = {isa = PBXBuildFile; productRef = A90000010000000000000001 /* LarAwakeCore */; };
+		A10000120000000000000001 /* Sparkle in Frameworks */ = {isa = PBXBuildFile; productRef = A90000020000000000000001 /* Sparkle */; };
+		A10000130000000000000001 /* works.lar.awake.helper in Embed Helper Tools */ = {isa = PBXBuildFile; fileRef = A20000210000000000000001 /* works.lar.awake.helper */; settings = {ATTRIBUTES = (CodeSignOnCopy, ); }; };
+		A10000140000000000000001 /* works.lar.awake.helper.plist in Embed LaunchDaemons */ = {isa = PBXBuildFile; fileRef = A20000150000000000000001 /* works.lar.awake.helper.plist */; };
+		A10000150000000000000001 /* main.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000130000000000000001 /* main.swift */; };
+		A10000160000000000000001 /* LarAwakeCore in Frameworks */ = {isa = PBXBuildFile; productRef = A90000030000000000000001 /* LarAwakeCore */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXContainerItemProxy section */
+		A30000010000000000000001 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = A80000010000000000000001 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = A60000020000000000000001;
+			remoteInfo = works.lar.awake.helper;
+		};
+/* End PBXContainerItemProxy section */
+
+/* Begin PBXCopyFilesBuildPhase section */
+		A40000010000000000000001 /* Embed Helper Tools */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = Contents/Library/HelperTools;
+			dstSubfolderSpec = 1;
+			files = (
+				A10000130000000000000001 /* works.lar.awake.helper in Embed Helper Tools */,
+			);
+			name = "Embed Helper Tools";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		A40000020000000000000001 /* Embed LaunchDaemons */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = Contents/Library/LaunchDaemons;
+			dstSubfolderSpec = 1;
+			files = (
+				A10000140000000000000001 /* works.lar.awake.helper.plist in Embed LaunchDaemons */,
+			);
+			name = "Embed LaunchDaemons";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXCopyFilesBuildPhase section */
+
+/* Begin PBXFileReference section */
+		A20000010000000000000001 /* main.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = main.swift; sourceTree = "<group>"; };
+		A20000020000000000000001 /* AppDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppDelegate.swift; sourceTree = "<group>"; };
+		A20000030000000000000001 /* StatusIcon.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StatusIcon.swift; sourceTree = "<group>"; };
+		A20000040000000000000001 /* StatusBarController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StatusBarController.swift; sourceTree = "<group>"; };
+		A20000050000000000000001 /* PowerAssertionManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PowerAssertionManager.swift; sourceTree = "<group>"; };
+		A20000060000000000000001 /* WallTimerScheduler.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WallTimerScheduler.swift; sourceTree = "<group>"; };
+		A20000070000000000000001 /* LidSleepClient.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LidSleepClient.swift; sourceTree = "<group>"; };
+		A20000080000000000000001 /* CustomDurationWindowController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CustomDurationWindowController.swift; sourceTree = "<group>"; };
+		A20000090000000000000001 /* SettingsWindowController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsWindowController.swift; sourceTree = "<group>"; };
+		A20000100000000000000001 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+		A20000110000000000000001 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
+		A20000120000000000000001 /* LarAwake.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = LarAwake.entitlements; sourceTree = "<group>"; };
+		A20000130000000000000001 /* main.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = main.swift; sourceTree = "<group>"; };
+		A20000140000000000000001 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
+		A20000150000000000000001 /* works.lar.awake.helper.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = works.lar.awake.helper.plist; sourceTree = "<group>"; };
+		A20000200000000000000001 /* Lar Awake.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = "Lar Awake.app"; sourceTree = BUILT_PRODUCTS_DIR; };
+		A20000210000000000000001 /* works.lar.awake.helper */ = {isa = PBXFileReference; explicitFileType = "compiled.mach-o.executable"; includeInIndex = 0; path = works.lar.awake.helper; sourceTree = BUILT_PRODUCTS_DIR; };
+/* End PBXFileReference section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		A50000010000000000000001 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				A10000110000000000000001 /* LarAwakeCore in Frameworks */,
+				A10000120000000000000001 /* Sparkle in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		A50000020000000000000001 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				A10000160000000000000001 /* LarAwakeCore in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXFrameworksBuildPhase section */
+
+/* Begin PBXGroup section */
+		A70000010000000000000001 = {
+			isa = PBXGroup;
+			children = (
+				A70000020000000000000001 /* LarAwake */,
+				A70000030000000000000001 /* LarAwakeHelper */,
+				A70000040000000000000001 /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+		A70000020000000000000001 /* LarAwake */ = {
+			isa = PBXGroup;
+			children = (
+				A20000010000000000000001 /* main.swift */,
+				A20000020000000000000001 /* AppDelegate.swift */,
+				A20000030000000000000001 /* StatusIcon.swift */,
+				A20000040000000000000001 /* StatusBarController.swift */,
+				A20000050000000000000001 /* PowerAssertionManager.swift */,
+				A20000060000000000000001 /* WallTimerScheduler.swift */,
+				A20000070000000000000001 /* LidSleepClient.swift */,
+				A20000080000000000000001 /* CustomDurationWindowController.swift */,
+				A20000090000000000000001 /* SettingsWindowController.swift */,
+				A20000100000000000000001 /* Assets.xcassets */,
+				A20000110000000000000001 /* Info.plist */,
+				A20000120000000000000001 /* LarAwake.entitlements */,
+			);
+			path = LarAwake;
+			sourceTree = "<group>";
+		};
+		A70000030000000000000001 /* LarAwakeHelper */ = {
+			isa = PBXGroup;
+			children = (
+				A20000130000000000000001 /* main.swift */,
+				A20000140000000000000001 /* Info.plist */,
+				A20000150000000000000001 /* works.lar.awake.helper.plist */,
+			);
+			path = LarAwakeHelper;
+			sourceTree = "<group>";
+		};
+		A70000040000000000000001 /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				A20000200000000000000001 /* Lar Awake.app */,
+				A20000210000000000000001 /* works.lar.awake.helper */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		A60000010000000000000001 /* Lar Awake */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = B10000020000000000000001 /* Build configuration list for PBXNativeTarget "Lar Awake" */;
+			buildPhases = (
+				A50000100000000000000001 /* Sources */,
+				A50000010000000000000001 /* Frameworks */,
+				A50000200000000000000001 /* Resources */,
+				A40000010000000000000001 /* Embed Helper Tools */,
+				A40000020000000000000001 /* Embed LaunchDaemons */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				A30000020000000000000001 /* PBXTargetDependency */,
+			);
+			name = "Lar Awake";
+			packageProductDependencies = (
+				A90000010000000000000001 /* LarAwakeCore */,
+				A90000020000000000000001 /* Sparkle */,
+			);
+			productName = "Lar Awake";
+			productReference = A20000200000000000000001 /* Lar Awake.app */;
+			productType = "com.apple.product-type.application";
+		};
+		A60000020000000000000001 /* works.lar.awake.helper */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = B10000030000000000000001 /* Build configuration list for PBXNativeTarget "works.lar.awake.helper" */;
+			buildPhases = (
+				A50000110000000000000001 /* Sources */,
+				A50000020000000000000001 /* Frameworks */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = works.lar.awake.helper;
+			packageProductDependencies = (
+				A90000030000000000000001 /* LarAwakeCore */,
+			);
+			productName = works.lar.awake.helper;
+			productReference = A20000210000000000000001 /* works.lar.awake.helper */;
+			productType = "com.apple.product-type.tool";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		A80000010000000000000001 /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = 1;
+				LastSwiftUpdateCheck = 1600;
+				LastUpgradeCheck = 1600;
+			};
+			buildConfigurationList = B10000010000000000000001 /* Build configuration list for PBXProject "LarAwake" */;
+			compatibilityVersion = "Xcode 14.0";
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				en,
+				Base,
+			);
+			mainGroup = A70000010000000000000001;
+			packageReferences = (
+				A91000010000000000000001 /* XCLocalSwiftPackageReference "Packages/LarAwakeCore" */,
+				A91000020000000000000001 /* XCRemoteSwiftPackageReference "Sparkle" */,
+			);
+			productRefGroup = A70000040000000000000001 /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				A60000010000000000000001 /* Lar Awake */,
+				A60000020000000000000001 /* works.lar.awake.helper */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		A50000200000000000000001 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				A10000100000000000000001 /* Assets.xcassets in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		A50000100000000000000001 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				A10000010000000000000001 /* main.swift in Sources */,
+				A10000020000000000000001 /* AppDelegate.swift in Sources */,
+				A10000030000000000000001 /* StatusIcon.swift in Sources */,
+				A10000040000000000000001 /* StatusBarController.swift in Sources */,
+				A10000050000000000000001 /* PowerAssertionManager.swift in Sources */,
+				A10000060000000000000001 /* WallTimerScheduler.swift in Sources */,
+				A10000070000000000000001 /* LidSleepClient.swift in Sources */,
+				A10000080000000000000001 /* CustomDurationWindowController.swift in Sources */,
+				A10000090000000000000001 /* SettingsWindowController.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		A50000110000000000000001 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				A10000150000000000000001 /* main.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		A30000020000000000000001 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = A60000020000000000000001 /* works.lar.awake.helper */;
+			targetProxy = A30000010000000000000001 /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
+
+/* Begin XCBuildConfiguration section */
+		B20000010000000000000001 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				ARCHS = "arm64 x86_64";
+				CLANG_ENABLE_MODULES = YES;
+				COPY_PHASE_STRIP = NO;
+				DEAD_CODE_STRIPPING = YES;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				ENABLE_HARDENED_RUNTIME = NO;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				GCC_OPTIMIZATION_LEVEL = 0;
+				MACOSX_DEPLOYMENT_TARGET = 14.0;
+				ONLY_ACTIVE_ARCH = YES;
+				SDKROOT = macosx;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				SWIFT_VERSION = 5.0;
+			};
+			name = Debug;
+		};
+		B20000020000000000000001 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				ARCHS = "arm64 x86_64";
+				CLANG_ENABLE_MODULES = YES;
+				COPY_PHASE_STRIP = YES;
+				DEAD_CODE_STRIPPING = YES;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				ENABLE_HARDENED_RUNTIME = YES;
+				ENABLE_NS_ASSERTIONS = NO;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				MACOSX_DEPLOYMENT_TARGET = 14.0;
+				ONLY_ACTIVE_ARCH = NO;
+				SDKROOT = macosx;
+				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_OPTIMIZATION_LEVEL = "-Osize";
+				SWIFT_VERSION = 5.0;
+			};
+			name = Release;
+		};
+		B20000030000000000000001 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_ENTITLEMENTS = LarAwake/LarAwake.entitlements;
+				CODE_SIGN_IDENTITY = "-";
+				CODE_SIGN_STYLE = Manual;
+				COMBINE_HIDPI_IMAGES = YES;
+				INFOPLIST_FILE = LarAwake/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = works.lar.awake;
+				PRODUCT_NAME = "Lar Awake";
+			};
+			name = Debug;
+		};
+		B20000040000000000000001 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_ENTITLEMENTS = LarAwake/LarAwake.entitlements;
+				CODE_SIGN_IDENTITY = "-";
+				CODE_SIGN_STYLE = Manual;
+				COMBINE_HIDPI_IMAGES = YES;
+				INFOPLIST_FILE = LarAwake/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = works.lar.awake;
+				PRODUCT_NAME = "Lar Awake";
+			};
+			name = Release;
+		};
+		B20000050000000000000001 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_IDENTITY = "-";
+				CODE_SIGN_STYLE = Manual;
+				CREATE_INFOPLIST_SECTION_IN_BINARY = YES;
+				INFOPLIST_FILE = LarAwakeHelper/Info.plist;
+				PRODUCT_BUNDLE_IDENTIFIER = works.lar.awake.helper;
+				PRODUCT_NAME = works.lar.awake.helper;
+			};
+			name = Debug;
+		};
+		B20000060000000000000001 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_IDENTITY = "-";
+				CODE_SIGN_STYLE = Manual;
+				CREATE_INFOPLIST_SECTION_IN_BINARY = YES;
+				INFOPLIST_FILE = LarAwakeHelper/Info.plist;
+				PRODUCT_BUNDLE_IDENTIFIER = works.lar.awake.helper;
+				PRODUCT_NAME = works.lar.awake.helper;
+			};
+			name = Release;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		B10000010000000000000001 /* Build configuration list for PBXProject "LarAwake" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				B20000010000000000000001 /* Debug */,
+				B20000020000000000000001 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		B10000020000000000000001 /* Build configuration list for PBXNativeTarget "Lar Awake" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				B20000030000000000000001 /* Debug */,
+				B20000040000000000000001 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		B10000030000000000000001 /* Build configuration list for PBXNativeTarget "works.lar.awake.helper" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				B20000050000000000000001 /* Debug */,
+				B20000060000000000000001 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+/* End XCConfigurationList section */
+
+/* Begin XCLocalSwiftPackageReference section */
+		A91000010000000000000001 /* XCLocalSwiftPackageReference "Packages/LarAwakeCore" */ = {
+			isa = XCLocalSwiftPackageReference;
+			relativePath = Packages/LarAwakeCore;
+		};
+/* End XCLocalSwiftPackageReference section */
+
+/* Begin XCRemoteSwiftPackageReference section */
+		A91000020000000000000001 /* XCRemoteSwiftPackageReference "Sparkle" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/sparkle-project/Sparkle";
+			requirement = {
+				kind = upToNextMajorVersion;
+				minimumVersion = 2.10.1;
+			};
+		};
+/* End XCRemoteSwiftPackageReference section */
+
+/* Begin XCSwiftPackageProductDependency section */
+		A90000010000000000000001 /* LarAwakeCore */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = A91000010000000000000001 /* XCLocalSwiftPackageReference "Packages/LarAwakeCore" */;
+			productName = LarAwakeCore;
+		};
+		A90000020000000000000001 /* Sparkle */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = A91000020000000000000001 /* XCRemoteSwiftPackageReference "Sparkle" */;
+			productName = Sparkle;
+		};
+		A90000030000000000000001 /* LarAwakeCore */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = A91000010000000000000001 /* XCLocalSwiftPackageReference "Packages/LarAwakeCore" */;
+			productName = LarAwakeCore;
+		};
+/* End XCSwiftPackageProductDependency section */
+	};
+	rootObject = A80000010000000000000001 /* Project object */;
+}
