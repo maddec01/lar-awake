@@ -5,6 +5,7 @@ public final class AwakeController {
     public private(set) var settings: AwakeSettings
 
     public var onStateChange: ((AwakeState) -> Void)?
+    public var onSettingsChange: ((AwakeSettings) -> Void)?
     public var onError: ((Error) -> Void)?
 
     private let settingsStore: SettingsStore
@@ -133,6 +134,7 @@ public final class AwakeController {
         let previous = settings
         settings = newSettings
         settingsStore.save(newSettings)
+        onSettingsChange?(newSettings)
 
         guard state.isActive else { return }
 

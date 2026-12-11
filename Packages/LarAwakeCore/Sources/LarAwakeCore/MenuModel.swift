@@ -4,6 +4,7 @@ public struct MenuModel: Equatable, Sendable {
     public let statusTitle: String
     public let toggleTitle: String
     public let isActive: Bool
+    public let iconStyle: MenuBarIconStyle
     public let presets: [AwakeDuration]
     public let defaultDuration: AwakeDuration
     public let tooltip: String
@@ -33,6 +34,7 @@ public struct MenuModel: Equatable, Sendable {
             statusTitle: statusTitle,
             toggleTitle: toggleTitle,
             isActive: isActive,
+            iconStyle: settings.menuBarIconStyle,
             presets: AwakeDuration.presets,
             defaultDuration: settings.defaultDuration,
             tooltip: tooltip,

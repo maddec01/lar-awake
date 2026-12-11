@@ -21,6 +21,7 @@ final class SettingsStoreTests: XCTestCase {
     func testDefaultValuesWhenEmpty() {
         let settings = store.load()
         XCTAssertEqual(settings.defaultDuration, .indefinite)
+        XCTAssertEqual(settings.menuBarIconStyle, .clamshell)
         XCTAssertFalse(settings.keepAwakeWithLidClosed)
         XCTAssertFalse(settings.turnOnAtLaunch)
         XCTAssertTrue(settings.automaticallyChecksForUpdates)
@@ -29,12 +30,22 @@ final class SettingsStoreTests: XCTestCase {
     func testRoundTripIntervalDurationAndFlags() {
         let expected = AwakeSettings(
             defaultDuration: .hours(3),
+            menuBarIconStyle: .ember,
             keepAwakeWithLidClosed: true,
             turnOnAtLaunch: true,
             automaticallyChecksForUpdates: false
         )
         store.save(expected)
         XCTAssertEqual(store.load(), expected)
+    }
+
+    func testMenuBarIconStylePersistenceAndFallback() {
+        for style in MenuBarIconStyle.allCases {
+            store.save(AwakeSettings(menuBarIconStyle: style))
+            XCTAssertEqual(store.load().menuBarIconStyle, style)
+        }
+        defaults.set("nonexistent-style", forKey: SettingsStore.Key.menuBarIconStyle)
+        XCTAssertEqual(store.load().menuBarIconStyle, .clamshell)
     }
 
     func testRoundTripBackToIndefiniteClearsIntervalKeys() {

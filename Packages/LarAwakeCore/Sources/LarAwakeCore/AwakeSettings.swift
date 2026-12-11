@@ -1,18 +1,35 @@
 import Foundation
 
+public enum MenuBarIconStyle: String, CaseIterable, Codable, Sendable {
+    case clamshell
+    case ember
+    case surge
+
+    public var displayName: String {
+        switch self {
+        case .clamshell: return "Clamshell"
+        case .ember: return "Ember"
+        case .surge: return "Surge"
+        }
+    }
+}
+
 public struct AwakeSettings: Equatable, Sendable {
     public var defaultDuration: AwakeDuration
+    public var menuBarIconStyle: MenuBarIconStyle
     public var keepAwakeWithLidClosed: Bool
     public var turnOnAtLaunch: Bool
     public var automaticallyChecksForUpdates: Bool
 
     public init(
         defaultDuration: AwakeDuration = .indefinite,
+        menuBarIconStyle: MenuBarIconStyle = .clamshell,
         keepAwakeWithLidClosed: Bool = false,
         turnOnAtLaunch: Bool = false,
         automaticallyChecksForUpdates: Bool = true
     ) {
         self.defaultDuration = defaultDuration
+        self.menuBarIconStyle = menuBarIconStyle
         self.keepAwakeWithLidClosed = keepAwakeWithLidClosed
         self.turnOnAtLaunch = turnOnAtLaunch
         self.automaticallyChecksForUpdates = automaticallyChecksForUpdates
@@ -24,6 +41,7 @@ public final class SettingsStore {
         public static let defaultDurationMode = "defaultDurationMode"
         public static let defaultDurationValue = "defaultDurationValue"
         public static let defaultDurationUnit = "defaultDurationUnit"
+        public static let menuBarIconStyle = "menuBarIconStyle"
         public static let keepAwakeWithLidClosed = "keepAwakeWithLidClosed"
         public static let turnOnAtLaunch = "turnOnAtLaunch"
         public static let automaticallyChecksForUpdates = "automaticallyChecksForUpdates"
@@ -49,6 +67,9 @@ public final class SettingsStore {
             duration = .indefinite
         }
 
+        let iconStyle = defaults.string(forKey: Key.menuBarIconStyle)
+            .flatMap(MenuBarIconStyle.init(rawValue:)) ?? .clamshell
+
         let autoUpdates: Bool
         if defaults.object(forKey: Key.automaticallyChecksForUpdates) == nil {
             autoUpdates = true
@@ -58,6 +79,7 @@ public final class SettingsStore {
 
         return AwakeSettings(
             defaultDuration: duration,
+            menuBarIconStyle: iconStyle,
             keepAwakeWithLidClosed: defaults.bool(forKey: Key.keepAwakeWithLidClosed),
             turnOnAtLaunch: defaults.bool(forKey: Key.turnOnAtLaunch),
             automaticallyChecksForUpdates: autoUpdates
@@ -75,6 +97,7 @@ public final class SettingsStore {
             defaults.set(max(1, value), forKey: Key.defaultDurationValue)
             defaults.set(unit.rawValue, forKey: Key.defaultDurationUnit)
         }
+        defaults.set(settings.menuBarIconStyle.rawValue, forKey: Key.menuBarIconStyle)
         defaults.set(settings.keepAwakeWithLidClosed, forKey: Key.keepAwakeWithLidClosed)
         defaults.set(settings.turnOnAtLaunch, forKey: Key.turnOnAtLaunch)
         defaults.set(settings.automaticallyChecksForUpdates, forKey: Key.automaticallyChecksForUpdates)

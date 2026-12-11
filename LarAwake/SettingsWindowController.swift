@@ -14,6 +14,7 @@ final class SettingsWindowController: NSWindowController {
     private let customValueField = NSTextField()
     private let customStepper = NSStepper()
     private let customUnitPopup = NSPopUpButton()
+    private let iconStylePopup = NSPopUpButton()
 
     private let lidClosedCheckbox = NSButton(checkboxWithTitle: "Keep awake with the lid closed", target: nil, action: nil)
     private let lidClosedNote = NSTextField(wrappingLabelWithString: "")
@@ -48,7 +49,7 @@ final class SettingsWindowController: NSWindowController {
         self.setAutomaticUpdates = setAutomaticUpdates
 
         let window = NSWindow(
-            contentRect: NSRect(x: 0, y: 0, width: 420, height: 300),
+            contentRect: NSRect(x: 0, y: 0, width: 420, height: 340),
             styleMask: [.titled, .closable],
             backing: .buffered,
             defer: false
@@ -126,6 +127,23 @@ final class SettingsWindowController: NSWindowController {
         customDurationRow.alignment = .centerY
         customDurationRow.spacing = 6
 
+        let iconLabel = NSTextField(labelWithString: "Menu bar icon:")
+        iconLabel.font = .systemFont(ofSize: 13)
+
+        for style in MenuBarIconStyle.allCases {
+            iconStylePopup.addItem(withTitle: style.displayName)
+            if let item = iconStylePopup.lastItem {
+                item.image = StatusIcon.image(active: true, style: style)
+            }
+        }
+        iconStylePopup.target = self
+        iconStylePopup.action = #selector(iconStyleChanged)
+
+        let iconRow = NSStackView(views: [iconLabel, iconStylePopup])
+        iconRow.orientation = .horizontal
+        iconRow.alignment = .centerY
+        iconRow.spacing = 10
+
         lidClosedCheckbox.target = self
         lidClosedCheckbox.action = #selector(lidClosedToggled)
 
@@ -160,6 +178,7 @@ final class SettingsWindowController: NSWindowController {
         let stack = NSStackView(views: [
             durationHeaderRow,
             customDurationRow,
+            iconRow,
             separator1,
             lidClosedCheckbox,
             lidNoteStack,
@@ -198,6 +217,10 @@ final class SettingsWindowController: NSWindowController {
                     customUnitPopup.selectItem(at: unitIndex)
                 }
             }
+        }
+
+        if let iconIndex = MenuBarIconStyle.allCases.firstIndex(of: settings.menuBarIconStyle) {
+            iconStylePopup.selectItem(at: iconIndex)
         }
 
         lidClosedCheckbox.state = settings.keepAwakeWithLidClosed ? .on : .off
@@ -282,6 +305,14 @@ final class SettingsWindowController: NSWindowController {
 
         var updated = controller.settings
         updated.defaultDuration = .interval(value, unit)
+        controller.updateSettings(updated)
+    }
+
+    @objc private func iconStyleChanged() {
+        let index = iconStylePopup.indexOfSelectedItem
+        guard index >= 0 && index < MenuBarIconStyle.allCases.count else { return }
+        var updated = controller.settings
+        updated.menuBarIconStyle = MenuBarIconStyle.allCases[index]
         controller.updateSettings(updated)
     }
 

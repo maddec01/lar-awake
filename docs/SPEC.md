@@ -7,8 +7,8 @@ background work while it's off, and as few dependencies as the features allow.
 
 - A template image (monochrome, adapts to light/dark menu bars and tinting), with distinct **on** and **off**
   states you can tell apart at a glance. Part of the Lar family (see `lar-brand/brand/SPEC.md`).
-- The design is chosen through a prototype (see `prototypes/menu-bar-icon/` once it lands). Until then, the
-  code uses SF Symbol placeholders, all drawn from one place so swapping them in is a one-file change.
+- Three selectable monochrome vector styles in Settings (**Clamshell** default, **Ember**, and **Surge**),
+  all loaded from one place (`StatusIcon.swift`) so adding more styles later is trivial.
 - Left-click toggles awake on or off using the default duration. Right-click (or Option-click / Control-click)
   opens the menu.
 
@@ -18,8 +18,9 @@ background work while it's off, and as few dependencies as the features allow.
 - Turn on / Turn off.
 - Turn on for → presets (15 min, 30 min, 1 h, 2 h, 5 h, 1 day, Indefinitely) and **Custom…** (a small
   window: a number plus a minutes/hours/days unit).
-- Settings (in the menu or a small window): default duration (indefinitely, or N minutes/hours/days), keep
-  awake with the lid closed, open at login, turn on when the app opens, check for updates automatically.
+- Settings (in a compact native AppKit window): default duration (indefinitely, or N minutes/hours/days),
+  menu bar icon style (Clamshell, Ember, or Surge), keep awake with the lid closed, open at login, turn on
+  when the app opens, check for updates automatically.
 - Check for Updates…, About, Quit.
 
 ## Behaviour

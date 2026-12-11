@@ -36,6 +36,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         controller.onStateChange = { [weak self] _ in
             self?.statusBarController?.updateStatusItem()
         }
+        controller.onSettingsChange = { [weak self] _ in
+            self?.statusBarController?.updateStatusItem()
+        }
         controller.onError = { [weak self] error in
             self?.handleControllerError(error)
         }

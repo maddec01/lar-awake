@@ -46,7 +46,7 @@ final class StatusBarController: NSObject, NSMenuDelegate {
     func updateStatusItem() {
         guard let button = statusItem.button else { return }
         let model = controller.menuModel()
-        button.image = StatusIcon.image(active: model.isActive)
+        button.image = StatusIcon.image(active: model.isActive, style: model.iconStyle)
         button.imagePosition = .imageOnly
         button.toolTip = model.tooltip
         button.setAccessibilityLabel(model.accessibilityLabel)
