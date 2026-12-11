@@ -1,0 +1,171 @@
+# Adapted from lar-factory's .github/workflows/release.yml and T3 Code's release workflow
+# (https://github.com/pingdotgg/t3code).
+# Copyright (c) 2026 T3 Tools Inc. MIT License; the full notice is in THIRD_PARTY_NOTICES.md.
+
+name: Release
+
+on:
+    # The maintainer starts every Release by hand from Actions > Release > Run workflow on
+    # main. A Nightly builds main's head once CI passed on it; a Stable Release
+    # rebuilds the latest Nightly's commit. Nothing starts a Release on merge.
+    workflow_dispatch:
+        inputs:
+            channel:
+                description: "nightly builds main's head; stable rebuilds the latest Nightly"
+                required: true
+                default: nightly
+                type: choice
+                options:
+                    - nightly
+                    - stable
+            dry_run:
+                description: 'Run everything except publishing'
+                required: false
+                default: false
+                type: boolean
+
+concurrency:
+    group: release
+    cancel-in-progress: false
+
+permissions: {}
+
+env:
+    APP_INFO_PLIST: LarAwake/Info.plist
+
+jobs:
+    plan:
+        name: Plan Release
+        runs-on: ubuntu-latest
+        timeout-minutes: 5
+        permissions:
+            contents: read
+            actions: read
+        outputs:
+            publish: ${{ steps.plan.outputs.publish }}
+            channel: ${{ steps.plan.outputs.channel }}
+            version: ${{ steps.plan.outputs.version }}
+            build_number: ${{ steps.plan.outputs.build_number }}
+            tag: ${{ steps.plan.outputs.tag }}
+            sha: ${{ steps.plan.outputs.sha }}
+            prerelease: ${{ steps.plan.outputs.prerelease }}
+            make_latest: ${{ steps.plan.outputs.make_latest }}
+            feed: ${{ steps.plan.outputs.feed }}
+        steps:
+            - name: Check the dispatch ran on main
+              if: github.ref != 'refs/heads/main'
+              run: |
+                  echo "::error::Start a Release from main, not $GITHUB_REF."
+                  exit 1
+
+            - name: Set git's default branch
+              run: git config --global init.defaultBranch main
+
+            - name: Check out main
+              uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+              with:
+                  fetch-depth: 0
+                  persist-credentials: false
+
+            - name: Read CI's result for main's head
+              if: inputs.channel == 'nightly'
+              env:
+                  GH_TOKEN: ${{ github.token }}
+              run: |
+                  head_sha=$(git rev-parse origin/main)
+                  ci_run=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/ci.yml/runs?head_sha=$head_sha&event=push&branch=main&per_page=1" \
+                    --jq '.workflow_runs[0] | if . then {status, conclusion} else null end')
+                  echo "HEAD_SHA=$head_sha" >> "$GITHUB_ENV"
+                  echo "CI_RUN=$ci_run" >> "$GITHUB_ENV"
+
+            - id: plan
+              name: Plan the Release
+              env:
+                  CHANNEL: ${{ inputs.channel }}
+              run: git ls-remote --tags origin | node .github/scripts/release-plan.cjs "$APP_INFO_PLIST"
+
+    release:
+        name: Publish GitHub Release
+        needs: plan
+        if: needs.plan.outputs.publish == 'true'
+        runs-on: macos-15
+        timeout-minutes: 60
+        environment: release
+        permissions:
+            contents: write
+        steps:
+            # No unsigned Release is ever published: without every signing secret the
+            # job stops here.
+            - name: Check the signing secrets
+              env:
+                  CSC_LINK: ${{ secrets.CSC_LINK }}
+                  CSC_KEY_PASSWORD: ${{ secrets.CSC_KEY_PASSWORD }}
+                  APPLE_API_KEY: ${{ secrets.APPLE_API_KEY }}
+                  APPLE_API_KEY_ID: ${{ secrets.APPLE_API_KEY_ID }}
+                  APPLE_API_ISSUER: ${{ secrets.APPLE_API_ISSUER }}
+                  SPARKLE_EDDSA_PRIVATE_KEY: ${{ secrets.SPARKLE_EDDSA_PRIVATE_KEY }}
+                  APPLE_TEAM_ID: ${{ vars.APPLE_TEAM_ID }}
+              run: |
+                  missing=0
+                  for name in CSC_LINK CSC_KEY_PASSWORD APPLE_API_KEY APPLE_API_KEY_ID APPLE_API_ISSUER SPARKLE_EDDSA_PRIVATE_KEY APPLE_TEAM_ID; do
+                    if [ -z "${!name}" ]; then
+                      echo "::error::$name is not set in the release environment."
+                      missing=1
+                    fi
+                  done
+                  if [ "$missing" -ne 0 ]; then
+                    echo "::error::Run bash scripts/release-secrets.sh to set them."
+                    exit 1
+                  fi
+
+            - name: Set git's default branch
+              run: git config --global init.defaultBranch main
+
+            - name: Check out the Release commit
+              uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+              with:
+                  ref: ${{ needs.plan.outputs.sha }}
+                  persist-credentials: false
+
+            - name: Build, sign, notarize, staple and package Lar Awake
+              env:
+                  VERSION: ${{ needs.plan.outputs.version }}
+                  BUILD_NUMBER: ${{ needs.plan.outputs.build_number }}
+                  TAG: ${{ needs.plan.outputs.tag }}
+                  CSC_LINK: ${{ secrets.CSC_LINK }}
+                  CSC_KEY_PASSWORD: ${{ secrets.CSC_KEY_PASSWORD }}
+                  APPLE_API_KEY: ${{ secrets.APPLE_API_KEY }}
+                  APPLE_API_KEY_ID: ${{ secrets.APPLE_API_KEY_ID }}
+                  APPLE_API_ISSUER: ${{ secrets.APPLE_API_ISSUER }}
+                  SPARKLE_EDDSA_PRIVATE_KEY: ${{ secrets.SPARKLE_EDDSA_PRIVATE_KEY }}
+                  APPLE_TEAM_ID: ${{ vars.APPLE_TEAM_ID }}
+              run: |
+                  bash scripts/build-release.sh \
+                    --version "$VERSION" \
+                    --build-number "$BUILD_NUMBER" \
+                    --tag "$TAG" \
+                    --output-dir "$GITHUB_WORKSPACE/release-assets"
+
+            - name: Report the dry run
+              if: ${{ inputs.dry_run }}
+              env:
+                  TAG: ${{ needs.plan.outputs.tag }}
+              run: echo "::notice::Dry run, so nothing was published. $TAG was built but not released."
+
+            - name: Publish release
+              if: ${{ !inputs.dry_run }}
+              uses: softprops/action-gh-release@efb35369e0ad2afab669f228072c1b0d510eae64 # v3.0.3
+              with:
+                  tag_name: ${{ needs.plan.outputs.tag }}
+                  target_commitish: ${{ needs.plan.outputs.sha }}
+                  name: ${{ needs.plan.outputs.tag }}
+                  generate_release_notes: true
+                  prerelease: ${{ needs.plan.outputs.prerelease }}
+                  make_latest: ${{ needs.plan.outputs.make_latest }}
+                  files: |
+                      release-assets/*.dmg
+                      release-assets/*.zip
+                      release-assets/${{ needs.plan.outputs.feed }}
+                      release-assets/SHA256SUMS
+                  fail_on_unmatched_files: true
+                  token: ${{ github.token }}

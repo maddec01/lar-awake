@@ -7,10 +7,10 @@ background work while it's off, and as few dependencies as the features allow.
 
 - A template image (monochrome, adapts to light/dark menu bars and tinting), with distinct **on** and **off**
   states you can tell apart at a glance. Part of the Lar family (see `lar-brand/brand/SPEC.md`).
-- The design is chosen through a prototype (see `prototypes/menu-bar-icon/` once it lands). Until then, the
-  code uses SF Symbol placeholders, all drawn from one place so swapping them in is a one-file change.
-- Left-click toggles awake on or off using the default duration. Right-click (or Option-click) opens the menu.
-  Pick one, document it, and keep it consistent.
+- Three selectable monochrome vector styles in Settings (**Clamshell** default, **Ember**, and **Surge**),
+  all loaded from one place (`StatusIcon.swift`) so adding more styles later is trivial.
+- Left-click toggles awake on or off using the default duration. Right-click (or Option-click / Control-click)
+  opens the menu.
 
 ## Menu
 
@@ -18,8 +18,9 @@ background work while it's off, and as few dependencies as the features allow.
 - Turn on / Turn off.
 - Turn on for → presets (15 min, 30 min, 1 h, 2 h, 5 h, 1 day, Indefinitely) and **Custom…** (a small
   window: a number plus a minutes/hours/days unit).
-- Settings (in the menu or a small window): default duration (indefinitely, or N minutes/hours/days), keep
-  awake with the lid closed, open at login, turn on when the app opens, check for updates automatically.
+- Settings (in a compact native AppKit window): default duration (indefinitely, or N minutes/hours/days),
+  menu bar icon style (Clamshell, Ember, or Surge), keep awake with the lid closed, open at login, turn on
+  when the app opens, check for updates automatically.
 - Check for Updates…, About, Quit.
 
 ## Behaviour
@@ -35,8 +36,10 @@ background work while it's off, and as few dependencies as the features allow.
 - **Manual sleep turns it off:** when the user sleeps the Mac (Apple menu > Sleep, power-button sleep, or
   closing the lid with lid mode off), turn awake off and stay off after wake. Use `NSWorkspace`
   `willSleepNotification`; while awake holds the idle-sleep assertion, any sleep that happens is one the user
-  asked for. Check how manual sleep behaves while `disablesleep` is set, and make Apple menu > Sleep still
-  work (clear the flag and let it sleep).
+  asked for. Note: while lid-closed mode is actively engaged (`pmset disablesleep 1`), macOS itself disables
+  Apple menu > Sleep at the `loginwindow` level until `disablesleep` is cleared, so turning Lar Awake off
+  (one left-click) immediately clears the flag and restores Apple menu > Sleep. If macOS still initiates sleep,
+  the `willSleepNotification` handler clears `disablesleep 0` synchronously and turns Lar Awake off.
 - **Timer:** a single one-shot timer to the end time, not a polling loop. It survives display sleep and
   doesn't drift.
 - **Open at login:** `SMAppService.mainApp`.
