@@ -1,0 +1,26 @@
+{
+  "designer": "Claude Fable 5.2",
+  "variants": [
+    {
+      "slug": "zap",
+      "name": "Zap",
+      "pitch": "The sleep Z strikes into a lightning bolt: one zigzag, two meanings (rest vs. energy), told by silhouette rather than outline-vs-fill.",
+      "offNote": "A single bold, round-ended Z (2 pt monoline, 10.5 x 12 pt): the universal 'sleep is welcome' glyph, calm and letter-like.",
+      "onNote": "A solid bolt on the same top-right to bottom-left axis and the same 10 pt width as the Z, point-symmetric about the box centre, with its two crossbar edges on whole points so it stays sharp at 1x."
+    },
+    {
+      "slug": "halt",
+      "name": "Halt",
+      "pitch": "Free-floating Zz while sleep is allowed; when awake, a solid stop sign with the Z knocked out of it. It says exactly what the app does: sleep, stopped.",
+      "offNote": "A big Z with a smaller z drifting up and to the right: light, open strokes with no container, so it reads as 'dozing off is fine'.",
+      "onNote": "A 14 pt soft-cornered octagon, solid, with a 2 pt Z cut through it as true negative space (even-odd hole, no mask). The heaviest shape of the three, so on is obvious from across the room."
+    },
+    {
+      "slug": "doze",
+      "name": "Doze",
+      "pitch": "The Mac itself: lid shut and snoozing under a drift of Zz, or lid open with its notched screen lit. The silhouette changes, not just the fill.",
+      "offNote": "A closed MacBook seen from the front (one rounded 14 x 3 pt slab) with two small z's rising from it: a sleeping laptop, readable without the on state beside it.",
+      "onNote": "The lid is up: a solid screen with the notch cut into its top edge sits over the base with its thumb scoop, all on whole-point edges. Solid screen means lit screen in both light and dark menu bars."
+    }
+  ]
+}

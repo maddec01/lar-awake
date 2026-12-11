@@ -1,0 +1,26 @@
+{
+  "designer": "Gemini 4 Neon",
+  "variants": [
+    {
+      "slug": "clamshell",
+      "name": "Clamshell",
+      "pitch": "A razor-clean 16:10 Apple Silicon MacBook whose dark bezel quietly rests when off and illuminates solid white the instant Lar Awake keeps your Mac up.",
+      "offNote": "Crisp 1.3 pt hollow display bezel over a slim tapered unibody base deck—calm, dark, and unmistakably a Mac at rest.",
+      "onNote": "Uninterrupted solid lit display over the identical locked base deck so toggling snaps the screen awake with zero pixel shift."
+    },
+    {
+      "slug": "ember",
+      "name": "Ember",
+      "pitch": "A sculptural dual-tongue pilot flame—a subtle nod to Lar's meaning of hearth—that sits cleanly beside technical menu bar widgets without ever reading as a water drop.",
+      "offNote": "Uniformly weighted asymmetric flame outline with a fluid secondary left lick and clean open interior.",
+      "onNote": "Solid blazing flame silhouette carved with a glowing inner teardrop core that echoes the rightward lean of the primary tip."
+    },
+    {
+      "slug": "surge",
+      "name": "Surge",
+      "pitch": "A 180-degree symmetric, Swiss-geometric energy bolt tuned with broad chambers so both its poised hollow outline and solid active fill stay razor-sharp even at 18×18.",
+      "offNote": "Precision-filleted hollow bolt with an open, unpinched interior chamber matching SF Symbols stroke weight.",
+      "onNote": "Pure solid filled kinetic bolt with instant peripheral-vision contrast and an italic poise that harmonizes with neighboring menu bar glyphs."
+    }
+  ]
+}
