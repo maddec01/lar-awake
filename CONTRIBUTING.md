@@ -2,7 +2,7 @@
 
 ## Develop
 
-macOS 14+ and Xcode 16+ (plus Node 20+ for CI/release script tests), from the repository root:
+Xcode 26+ with the macOS 26 SDK or newer (plus Node 20+ for CI/release script tests), from the repository root:
 
 ```bash
 swift test --package-path Packages/LarAwakeCore            # core unit tests
@@ -10,6 +10,8 @@ node --test .github/scripts/*.test.cjs                     # release plan & comm
 bash scripts/release-secrets.test.sh                       # secrets wizard tests
 bash scripts/build-release.sh --unsigned                   # universal unsigned app, .dmg and .zip in release-assets/
 ```
+
+The app still runs on macOS 14 and later. Packaging checks the SDK version because older SDKs make AppKit use the legacy menu switch even on newer Macs.
 
 You can also open `LarAwake.xcodeproj` in Xcode and run the **Lar Awake** scheme directly.
 
