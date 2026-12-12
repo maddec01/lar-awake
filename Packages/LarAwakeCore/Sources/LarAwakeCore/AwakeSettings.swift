@@ -4,12 +4,14 @@ public enum MenuBarIconStyle: String, CaseIterable, Codable, Sendable {
     case clamshell
     case ember
     case surge
+    case coffee
 
     public var displayName: String {
         switch self {
         case .clamshell: return "Clamshell"
         case .ember: return "Ember"
         case .surge: return "Surge"
+        case .coffee: return "Coffee"
         }
     }
 }

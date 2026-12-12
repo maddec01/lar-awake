@@ -18,7 +18,7 @@ Click the menu bar icon to open the menu. Use **Keep Awake** to start or stop a 
 - **Keeps the Mac awake for as long as you want:** indefinitely, or for minutes, hours or days. Set a default, or pick a custom time from the menu.
 - **Works with the lid closed or the screen saver running.** Lid-closed mode needs a one-time admin approval.
 - **Turns itself off when you sleep the Mac by hand**, so it never fights you.
-- **Selectable menu bar icons:** pick between **Clamshell**, **Ember**, and **Surge** in Settings.
+- **Selectable menu bar icons:** preview **Clamshell**, **Ember**, **Surge**, and **Coffee** in Settings. The default Clamshell shows a lightning bolt on its screen while awake.
 - **Can open at login and turn on when it opens.**
 - **Updates itself:** checks for new versions automatically via Sparkle 2.
 
