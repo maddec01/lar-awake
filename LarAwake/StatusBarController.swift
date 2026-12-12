@@ -52,6 +52,8 @@ final class StatusBarController: NSObject, NSMenuDelegate {
     private let detail = NSTextField(labelWithString: "")
 
     private func updateHeader(_ model: MenuModel) {
+        // Menu windows dim the native switch track even when it’s on.
+        awakeSwitch.layer?.backgroundColor = model.isActive ? NSColor.systemBlue.cgColor : nil
         awakeSwitch.state = model.isActive ? .on : .off
         detail.stringValue = model.isActive ? model.statusTitle : "Off · Default: " + model.defaultDuration.displayTitle
         awakeSwitch.setAccessibilityValueDescription(detail.stringValue)
@@ -62,6 +64,9 @@ final class StatusBarController: NSObject, NSMenuDelegate {
         title.font = .systemFont(ofSize: 14, weight: .semibold)
         detail.font = .systemFont(ofSize: 12)
         detail.textColor = .secondaryLabelColor
+        awakeSwitch.controlSize = .regular
+        awakeSwitch.wantsLayer = true
+        awakeSwitch.layer?.cornerRadius = awakeSwitch.intrinsicContentSize.height / 2
         awakeSwitch.target = self
         awakeSwitch.action = #selector(toggleAwake)
         awakeSwitch.setAccessibilityLabel(title.stringValue)
@@ -89,20 +94,19 @@ final class StatusBarController: NSObject, NSMenuDelegate {
 
         let model = controller.menuModel()
 
-        updateHeader(model)
         menu.addItem(header)
+        updateHeader(model)
         menu.addItem(.separator())
 
         @discardableResult
-        func add(_ title: String, _ symbol: String, _ action: Selector?, key: String = "") -> NSMenuItem {
+        func add(_ title: String, _ action: Selector?, key: String = "") -> NSMenuItem {
             let item = NSMenuItem(title: title, action: action, keyEquivalent: key)
-            item.image = NSImage(systemSymbolName: symbol, accessibilityDescription: nil)
             item.target = self
             menu.addItem(item)
             return item
         }
 
-        let durationMenuItem = add(model.isActive ? "Change Duration" : "Turn On For", "timer", nil)
+        let durationMenuItem = add(model.isActive ? "Change Duration" : "Turn On For", nil)
         let submenu = NSMenu()
         for preset in model.presets {
             let item = NSMenuItem(title: preset.menuTitle, action: #selector(selectPreset(_:)), keyEquivalent: "")
@@ -117,11 +121,11 @@ final class StatusBarController: NSObject, NSMenuDelegate {
         durationMenuItem.submenu = submenu
 
         menu.addItem(.separator())
-        add("Settings…", "gearshape", #selector(openSettings), key: ",")
-        add("Check for Updates…", "arrow.triangle.2.circlepath", #selector(checkForUpdates))
-        add("About Lar Awake", "info.circle", #selector(openAbout))
+        add("Settings…", #selector(openSettings), key: ",")
+        add("Check for Updates…", #selector(checkForUpdates))
+        add("About Lar Awake", #selector(openAbout))
         menu.addItem(.separator())
-        add("Quit Lar Awake", "power", #selector(quitApp), key: "q")
+        add("Quit", #selector(quitApp), key: "q")
     }
 
     // MARK: - Actions

@@ -14,14 +14,19 @@ background work while it's off, and as few dependencies as the features allow.
 
 ## Menu
 
-- A **Keep Awake** switch shows the current status and turns the session on or off. While off, the
+- The native **Keep Awake** switch is blue when on and neutral when off. While off, the
   subtitle shows the default duration the switch will use. While on, it shows the end time or "Awake indefinitely".
 - **Turn On For** (**Change Duration** while active) → presets (15 min, 30 min, 1 h, 2 h, 5 h, 1 day, Indefinitely) and **Custom…** (a small
   window: a number plus a minutes/hours/days unit).
-- Settings groups native AppKit controls into **Keep Awake** (default duration, custom duration fields and
+- Menu commands use the system appearance with no app-supplied icons. **Settings…** (⌘,), **Check for Updates…**, **About Lar Awake** and **Quit** (⌘Q) follow the duration submenu.
+
+## Settings
+
+- The AppKit window hosts a grouped SwiftUI form so macOS supplies the row layout, separators, switches and pickers.
+  The sections are **Keep Awake** (default duration, custom duration fields and
   lid-closed mode) and **General** (menu bar icon picker, open at login, turn on at launch and automatic
   updates). The window fits the visible controls and helper approval instructions.
-- Check for Updates…, About, Quit.
+- For a **Custom…** default, type a value from 1 to 9,999 or use the − and + buttons. Select Minutes, Hours or Days directly in the same row.
 
 ## Behaviour
 
@@ -53,8 +58,7 @@ background work while it's off, and as few dependencies as the features allow.
 
 Measure these and record them in the PR:
 - Idle memory under ~20 MB, 0% CPU while idle (on or off), and no wakeups from timers while off.
-- The app bundle as small as Sparkle allows. No SwiftUI unless it clearly earns its place for the settings
-  window.
+- The app bundle as small as Sparkle allows. SwiftUI is limited to the Settings form, created when first opened.
 
 ## Distribution
 
