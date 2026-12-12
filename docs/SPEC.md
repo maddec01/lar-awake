@@ -11,9 +11,7 @@ background work while it's off, and as few dependencies as the features allow.
   in that order. It uses the same assets as the menu bar (`StatusIcon.swift`). New styles appear automatically
   without widening the window. **Clamshell** is the default. Its empty screen fills with a cutout of the
   **Surge** bolt while awake. **Ember** and **Surge** retain their outline and filled states.
-- **Coffee** switches from an outlined cup to a filled cup, **Daylight** from moon and stars to sun, and
-  **Lookout** from a slashed eye to an open eye. These use macOS system symbols in the same 18-point template
-  as the other styles.
+- **Coffee** uses macOS system symbols for an outlined cup when off and a filled cup when awake.
 - Clicking the icon opens the native menu without changing the current session.
 
 ## Menu

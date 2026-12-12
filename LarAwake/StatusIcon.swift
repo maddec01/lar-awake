@@ -13,11 +13,7 @@ enum StatusIcon {
         case .clamshell, .ember, .surge:
             image = asset(style, active: active)
         case .coffee:
-            image = symbol(active ? "cup.and.saucer.fill" : "cup.and.saucer", active: active)
-        case .daylight:
-            image = symbol(active ? "sun.max.fill" : "moon.stars", active: active)
-        case .lookout:
-            image = symbol(active ? "eye.fill" : "eye.slash", active: active)
+            image = coffee(active: active)
         }
         image.isTemplate = true
         image.accessibilityDescription = active ? "Lar Awake On" : "Lar Awake Off"
@@ -44,7 +40,8 @@ enum StatusIcon {
         }
     }
 
-    private static func symbol(_ name: String, active: Bool) -> NSImage {
+    private static func coffee(active: Bool) -> NSImage {
+        let name = active ? "cup.and.saucer.fill" : "cup.and.saucer"
         guard let symbol = NSImage(systemSymbolName: name, accessibilityDescription: nil) else {
             return asset(.clamshell, active: active)
         }

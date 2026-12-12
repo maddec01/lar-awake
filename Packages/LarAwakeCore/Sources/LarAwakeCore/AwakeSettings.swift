@@ -5,8 +5,6 @@ public enum MenuBarIconStyle: String, CaseIterable, Codable, Sendable {
     case ember
     case surge
     case coffee
-    case daylight
-    case lookout
 
     public var displayName: String {
         switch self {
@@ -14,8 +12,6 @@ public enum MenuBarIconStyle: String, CaseIterable, Codable, Sendable {
         case .ember: return "Ember"
         case .surge: return "Surge"
         case .coffee: return "Coffee"
-        case .daylight: return "Daylight"
-        case .lookout: return "Lookout"
         }
     }
 }
