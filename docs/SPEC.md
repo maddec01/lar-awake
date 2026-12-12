@@ -9,7 +9,11 @@ background work while it's off, and as few dependencies as the features allow.
   states you can tell apart at a glance. Part of the Lar family (see `lar-brand/brand/SPEC.md`).
 - The Settings picker lists every `MenuBarIconStyle` by name with its off and on templates side by side,
   in that order. It uses the same assets as the menu bar (`StatusIcon.swift`). New styles appear automatically
-  without widening the window. **Clamshell** is the default.
+  without widening the window. **Clamshell** is the default. Its empty screen fills with a cutout of the
+  **Surge** bolt while awake. **Ember** and **Surge** retain their outline and filled states.
+- **Coffee** switches from an outlined cup to a filled cup, **Daylight** from moon and stars to sun, and
+  **Lookout** from a slashed eye to an open eye. These use macOS system symbols in the same 18-point template
+  as the other styles.
 - Clicking the icon opens the native menu without changing the current session.
 
 ## Menu
