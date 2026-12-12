@@ -127,6 +127,13 @@ xcodebuild \
   build
 
 BUILT_APP="$DERIVED_DATA/Build/Products/Release/${APP_NAME}.app"
+# AppKit selects the legacy switch appearance for apps linked against pre-26 SDKs.
+SDK_VERSION=$(plutil -extract DTPlatformVersion raw "$BUILT_APP/Contents/Info.plist")
+if [[ "${SDK_VERSION%%.*}" -lt 26 ]]; then
+  echo "build-release: macOS SDK 26 or newer required for the native menu switch (built with $SDK_VERSION)." >&2
+  exit 1
+fi
+
 STAGE_APP="$WORK_DIR/${APP_NAME}.app"
 cp -R "$BUILT_APP" "$STAGE_APP"
 

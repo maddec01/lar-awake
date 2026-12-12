@@ -40,7 +40,7 @@ jobs:
 
     macos:
         name: macOS build and tests
-        runs-on: macos-15
+        runs-on: macos-26
         timeout-minutes: 25
         steps:
             - name: Set git's default branch

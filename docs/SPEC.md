@@ -64,6 +64,9 @@ Measure these and record them in the PR:
 
 ## Distribution
 
+Build with the macOS 26 SDK or newer so AppKit uses the modern native switch on macOS 26 and later.
+The deployment target remains macOS 14. Older systems use their native controls.
+
 Like lar-factory: a manual `Release` workflow (nightly from main's head once CI passed, stable rebuilds the
 latest nightly) that builds a universal app, signs it with the maintainer's Developer ID, notarizes and
 staples it, and publishes a `.dmg`, a `.zip`, `SHA256SUMS` and the Sparkle appcast to GitHub Releases.
